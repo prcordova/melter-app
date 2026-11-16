@@ -30,6 +30,7 @@ import { getAvatarUrl, getUserInitials, getImageUrl } from '../utils/image';
 import { useAuth } from '../contexts/AuthContext';
 import { StoriesGroup } from '../types/feed';
 import { showToast } from '../components/CustomToast';
+import { getAdminSessionToken } from '../lib/admin-session';
 import * as Clipboard from 'expo-clipboard';
 import { API_CONFIG } from '../config/api.config';
 import { emitSocialGraphChanged } from '../lib/social-events';
@@ -1428,12 +1429,55 @@ export function UserProfileScreen() {
             </View>
             {posts.length > 0 ? (
               posts.map(post => (
-                <PostCard 
-                  key={post._id} 
-                  post={post} 
-                  onReact={() => {}} 
-                  onComment={() => {}} 
-                  onShare={() => {}} 
+                <PostCard
+                  key={post._id}
+                  post={post}
+                  onReact={() => {}}
+                  onComment={() => {}}
+                  onShare={() => {}}
+                  onDelete={(postId) => {
+                    void (async () => {
+                      try {
+                        const target = posts.find((p) => p._id === postId);
+                        const authorId =
+                          target?.userId && typeof target.userId === 'object'
+                            ? target.userId._id
+                            : undefined;
+                        const isOtherAuthor = Boolean(
+                          currentUser?.id &&
+                            authorId &&
+                            String(authorId) !== String(currentUser.id)
+                        );
+                        const needsAdminSession =
+                          currentUser?.accountType === 'admin' && isOtherAuthor;
+                        const adminTok = needsAdminSession
+                          ? await getAdminSessionToken()
+                          : null;
+                        if (needsAdminSession && !adminTok) {
+                          showToast.error(
+                            'Sessão admin',
+                            'Confirme a senha no menu ⋯ do post antes de deletar.'
+                          );
+                          return;
+                        }
+                        setPosts((prev) => prev.filter((p) => p._id !== postId));
+                        await postsApi.deletePost(
+                          postId,
+                          needsAdminSession && adminTok
+                            ? { adminSessionToken: adminTok }
+                            : undefined
+                        );
+                        showToast.success('Post deletado com sucesso');
+                      } catch {
+                        showToast.error('Não foi possível deletar o post');
+                      }
+                    })();
+                  }}
+                  onPostUpdated={(postId, patch) => {
+                    setPosts((prev) =>
+                      prev.map((p) => (p._id === postId ? { ...p, ...patch } : p))
+                    );
+                  }}
                 />
               ))
             ) : (

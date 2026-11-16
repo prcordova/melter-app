@@ -23,6 +23,20 @@ export function extractFirstUrl(text: string | null | undefined): string | null 
   return url.startsWith('www.') ? `https://${url}` : url;
 }
 
+/** Remove URLs (markdown e soltas) do texto, limpando espaços extras. */
+export function stripUrlsFromText(text: string | null | undefined): string {
+  if (!text) return '';
+
+  let next = text.replace(/\[([^\]]*)\]\(https?:\/\/[^)\s]+\)/gi, '$1');
+  next = next.replace(URL_REGEX, '');
+  return next
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function ensureHttpUrl(raw: string): string {
   const trimmed = raw.trim();
   if (/^https?:\/\//i.test(trimmed)) return trimmed;

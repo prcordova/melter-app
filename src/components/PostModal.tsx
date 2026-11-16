@@ -47,6 +47,7 @@ import {
   normalizeReactionsCount,
   applyOptimisticReaction,
 } from '../utils/post-reactions';
+import { extractFirstUrl, stripUrlsFromText } from '../utils/link-utils';
 
 interface PostModalProps {
   postId: string | null;
@@ -77,7 +78,12 @@ export function PostModal({
   const [showMenu, setShowMenu] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAdminPasswordModal, setShowAdminPasswordModal] = useState(false);
-  const [adminPasswordIntent, setAdminPasswordIntent] = useState<'delete' | 'visibility' | null>(null);
+  const [adminPasswordIntent, setAdminPasswordIntent] = useState<
+    'delete' | 'visibility' | 'hideAutoPreview' | 'edit' | null
+  >(null);
+  const [pendingHideAutoPreview, setPendingHideAutoPreview] = useState<boolean | null>(null);
+  const [editAlsoDisableSharedLink, setEditAlsoDisableSharedLink] = useState(false);
+  const [adminEditSessionToken, setAdminEditSessionToken] = useState<string | null>(null);
   const { preview: autoLinkPreview, loading: autoLinkPreviewLoading } = useLinkPreview(post?.content, {
     enabled: Boolean(post && !post.linkId && !post.originalPostId && !post.hideAutoPreview),
   });
@@ -174,8 +180,24 @@ export function PostModal({
     setShowMenu(true);
   };
 
-  const handleEditPress = () => {
+  const handleEditPress = async () => {
     setShowMenu(false);
+    if (!post) return;
+    const authorId = getPostAuthorObjectId(post.userId as any);
+    const isOwner = Boolean(user?.id && authorId && String(user.id) === String(authorId));
+    const needsAdminSession = user?.accountType === 'admin' && !isOwner;
+    if (needsAdminSession) {
+      const tok = await getAdminSessionToken();
+      if (!tok) {
+        setAdminPasswordIntent('edit');
+        setShowAdminPasswordModal(true);
+        return;
+      }
+      setAdminEditSessionToken(tok);
+    } else {
+      setAdminEditSessionToken(null);
+    }
+    setEditAlsoDisableSharedLink(false);
     setShowEditModal(true);
   };
 
@@ -259,6 +281,91 @@ export function PostModal({
     ]);
   };
 
+  const applyHideAutoPreview = async (hide: boolean) => {
+    if (!post) return;
+    try {
+      const authorId = getPostAuthorObjectId(post.userId as any);
+      const isOwner = Boolean(user?.id && authorId && String(user.id) === String(authorId));
+      const needsAdminSession = user?.accountType === 'admin' && !isOwner;
+      const adminTok = needsAdminSession ? await getAdminSessionToken() : null;
+      const adminOpts =
+        needsAdminSession && adminTok ? { adminSessionToken: adminTok } : undefined;
+
+      if (!hide) {
+        const res = await postsApi.updatePost(post._id, { hideAutoPreview: false }, adminOpts);
+        if (res.success) {
+          showToast.success('Link compartilhado reativado');
+          setPost((p) => (p ? { ...p, hideAutoPreview: false } : p));
+          if (onPostShared) onPostShared();
+        } else {
+          showToast.error(res.message || 'Erro ao atualizar o link compartilhado');
+        }
+        return;
+      }
+
+      const stripped = stripUrlsFromText(post.content);
+      if (!stripped) {
+        setEditAlsoDisableSharedLink(true);
+        setAdminEditSessionToken(adminTok);
+        setShowEditModal(true);
+        return;
+      }
+
+      const res = await postsApi.updatePost(
+        post._id,
+        { hideAutoPreview: true, linkId: null, content: stripped },
+        adminOpts
+      );
+      if (res.success) {
+        const nextContent = String((res.data as any)?.content ?? stripped);
+        showToast.success('Link compartilhado desativado');
+        setPost((p) =>
+          p
+            ? {
+                ...p,
+                hideAutoPreview: true,
+                linkId: null,
+                content: nextContent,
+              }
+            : p
+        );
+        if (onPostShared) onPostShared();
+      } else if ((res as any).code === 'CONTENT_EMPTY_AFTER_LINK_STRIP') {
+        setEditAlsoDisableSharedLink(true);
+        setAdminEditSessionToken(adminTok);
+        setShowEditModal(true);
+      } else {
+        showToast.error(res.message || 'Erro ao atualizar o link compartilhado');
+      }
+    } catch (error: any) {
+      if (error.response?.data?.code === 'CONTENT_EMPTY_AFTER_LINK_STRIP') {
+        setEditAlsoDisableSharedLink(true);
+        setShowEditModal(true);
+        return;
+      }
+      showToast.error(error.response?.data?.message || 'Erro ao atualizar o link compartilhado');
+    }
+  };
+
+  const openHideAutoPreviewToggle = async () => {
+    setShowMenu(false);
+    if (!post) return;
+    const hide = !post.hideAutoPreview;
+    const authorId = getPostAuthorObjectId(post.userId as any);
+    const isOwner = Boolean(user?.id && authorId && String(user.id) === String(authorId));
+    const needsAdminSession = user?.accountType === 'admin' && !isOwner;
+    if (needsAdminSession) {
+      const tok = await getAdminSessionToken();
+      if (!tok) {
+        setPendingHideAutoPreview(hide);
+        setAdminPasswordIntent('hideAutoPreview');
+        setShowAdminPasswordModal(true);
+        return;
+      }
+    }
+    void applyHideAutoPreview(hide);
+  };
+
   const handleAdminPasswordSuccess = () => {
     setShowAdminPasswordModal(false);
     const intent = adminPasswordIntent;
@@ -267,6 +374,12 @@ export function PostModal({
       void openVisibilityPicker();
     } else if (intent === 'delete') {
       void handleDelete();
+    } else if (intent === 'hideAutoPreview' && pendingHideAutoPreview !== null) {
+      const hide = pendingHideAutoPreview;
+      setPendingHideAutoPreview(null);
+      void applyHideAutoPreview(hide);
+    } else if (intent === 'edit') {
+      void handleEditPress();
     }
   };
 
@@ -421,11 +534,11 @@ export function PostModal({
                   </PostDoubleTapLike>
 
                   {/* Link Preview */}
-                  {post.linkId?.url ? (
+                  {!post.hideAutoPreview && post.linkId?.url ? (
                     <LinkPreviewCard preview={postLinkToPreview(post.linkId)} confirmBeforeNavigate />
-                  ) : autoLinkPreviewLoading ? (
+                  ) : !post.hideAutoPreview && autoLinkPreviewLoading ? (
                     <LinkPreviewCard preview={{} as LinkPreviewData} loading />
-                  ) : autoLinkPreview ? (
+                  ) : !post.hideAutoPreview && autoLinkPreview ? (
                     <LinkPreviewCard preview={autoLinkPreview} confirmBeforeNavigate />
                   ) : null}
 
@@ -553,11 +666,15 @@ export function PostModal({
           <View style={styles.menuContainer}>
             {post && (
               <>
-                {user?.id === getPostAuthorObjectId(post.userId as any) && (
+                {(user?.id === getPostAuthorObjectId(post.userId as any) ||
+                  user?.accountType === 'admin') && (
                   <>
-                    <TouchableOpacity style={styles.menuItem} onPress={handleEditPress}>
+                    <TouchableOpacity
+                      style={styles.menuItem}
+                      onPress={() => void handleEditPress()}
+                    >
                       <Ionicons name="create-outline" size={22} color={colors.text.primary} />
-                      <Text style={styles.menuItemText}>Editar</Text>
+                      <Text style={styles.menuItemText}>Editar texto</Text>
                     </TouchableOpacity>
                     <View style={styles.menuDivider} />
                   </>
@@ -568,6 +685,29 @@ export function PostModal({
                     <TouchableOpacity style={styles.menuItem} onPress={() => void openVisibilityPicker()}>
                       <Ionicons name="eye-outline" size={22} color={colors.text.primary} />
                       <Text style={styles.menuItemText}>Alterar visibilidade</Text>
+                    </TouchableOpacity>
+                    <View style={styles.menuDivider} />
+                  </>
+                )}
+                {user?.accountType === 'admin' &&
+                  (Boolean(post.linkId) ||
+                    Boolean(extractFirstUrl(post.content)) ||
+                    Boolean(post.hideAutoPreview)) && (
+                  <>
+                    <TouchableOpacity
+                      style={styles.menuItem}
+                      onPress={() => void openHideAutoPreviewToggle()}
+                    >
+                      <Ionicons
+                        name={post.hideAutoPreview ? 'link-outline' : 'unlink-outline'}
+                        size={22}
+                        color={colors.text.primary}
+                      />
+                      <Text style={styles.menuItemText}>
+                        {post.hideAutoPreview
+                          ? 'Reativar link compartilhado'
+                          : 'Desativar link compartilhado'}
+                      </Text>
                     </TouchableOpacity>
                     <View style={styles.menuDivider} />
                   </>
@@ -592,17 +732,25 @@ export function PostModal({
       {post && (
         <CreatePostModal
           visible={showEditModal}
-          onClose={() => setShowEditModal(false)}
+          onClose={() => {
+            setShowEditModal(false);
+            setEditAlsoDisableSharedLink(false);
+            setAdminEditSessionToken(null);
+          }}
           onPostCreated={() => {
             setShowEditModal(false);
-            fetchPost(); // Recarregar post atualizado
+            setEditAlsoDisableSharedLink(false);
+            setAdminEditSessionToken(null);
+            fetchPost();
             if (onPostShared) {
-              onPostShared(); // Notificar que o post foi atualizado
+              onPostShared();
             }
           }}
+          adminSessionToken={adminEditSessionToken}
+          alsoDisableSharedLink={editAlsoDisableSharedLink}
           editingPost={{
             _id: post._id,
-            content: post.content,
+            content: editAlsoDisableSharedLink ? stripUrlsFromText(post.content) : post.content,
             category: post.category || 'outros',
             visibility: (post.visibility as 'PUBLIC' | 'FOLLOWERS' | 'FRIENDS') || 'PUBLIC',
             imageUrl: post.imageUrl || null,
@@ -614,6 +762,7 @@ export function PostModal({
         onClose={() => {
           setShowAdminPasswordModal(false);
           setAdminPasswordIntent(null);
+          setPendingHideAutoPreview(null);
         }}
         onSuccess={handleAdminPasswordSuccess}
       />

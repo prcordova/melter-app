@@ -320,7 +320,7 @@ export function FeedScreen() {
         if (!adminTok) {
           showToast.error(
             'Sessão admin',
-            'Confirme a senha de administrador no detalhe do post (⋯) antes de eliminar posts de outros utilizadores.'
+            'Confirme a senha de administrador no menu ⋯ do post antes de eliminar posts de outros utilizadores.'
           );
           return;
         }
@@ -339,6 +339,12 @@ export function FeedScreen() {
       fetchPosts(1);
     }
   };
+
+  const handlePostUpdated = useCallback((postId: string, patch: Partial<Post>) => {
+    setPosts((prev) =>
+      prev.map((p) => (p._id === postId ? { ...p, ...patch } : p))
+    );
+  }, []);
 
   const handleStoryClick = (group: StoriesGroup) => {
     if (!group || !group.user || !group.user._id) return;
@@ -416,6 +422,7 @@ export function FeedScreen() {
             onComment={handleComment}
             onShare={handleShare}
             onDelete={handleDelete}
+            onPostUpdated={handlePostUpdated}
           />
 
           {showAd && currentAd?._id ? (
@@ -456,6 +463,7 @@ export function FeedScreen() {
       handleComment,
       handleShare,
       handleDelete,
+      handlePostUpdated,
     ]
   );
 

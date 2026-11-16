@@ -64,6 +64,10 @@ interface CreatePostModalProps {
     visibility: PostVisibility;
     imageUrl?: string | null;
   } | null;
+  /** Sessão admin ao editar post de outro usuário */
+  adminSessionToken?: string | null;
+  /** Ao salvar edição, também desativa preview e remove link anexado */
+  alsoDisableSharedLink?: boolean;
 }
 
 interface ProfileLink {
@@ -135,7 +139,14 @@ function renderBoldMarkdown(text: string, boldStyle: object) {
   );
 }
 
-export function CreatePostModal({ visible, onClose, onPostCreated, editingPost }: CreatePostModalProps) {
+export function CreatePostModal({
+  visible,
+  onClose,
+  onPostCreated,
+  editingPost,
+  adminSessionToken = null,
+  alsoDisableSharedLink = false,
+}: CreatePostModalProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const { user } = useAuth();
@@ -399,7 +410,19 @@ export function CreatePostModal({ visible, onClose, onPostCreated, editingPost }
 
       const response =
         isEditing && editingPost
-          ? await postsApi.updatePost(editingPost._id, { content, imageUrl, visibility, category })
+          ? await postsApi.updatePost(
+              editingPost._id,
+              {
+                content,
+                imageUrl,
+                visibility,
+                category,
+                ...(alsoDisableSharedLink
+                  ? { hideAutoPreview: true, linkId: null }
+                  : {}),
+              },
+              adminSessionToken ? { adminSessionToken } : undefined
+            )
           : await postsApi.createPost({
               content,
               imageUrl,

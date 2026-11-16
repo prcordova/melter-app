@@ -66,6 +66,8 @@ export const postsApi = {
       imageUrl?: string | null;
       visibility?: string;
       category?: string;
+      hideAutoPreview?: boolean;
+      linkId?: string | null;
     },
     options?: { adminSessionToken?: string | null }
   ) => {
