@@ -21,6 +21,7 @@ import { userApi } from '../../services/api';
 import { showToast } from '../../components/CustomToast';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '../../components/Button';
+import { CustomModal } from '../../components/CustomModal';
 import { setAuthToken } from '../../lib/auth-token';
 import { clearBiometricLogin } from '../../services/biometricLogin';
 import { BiometricAccessSection } from './BiometricAccessSection';
@@ -45,6 +46,7 @@ export function SecurityScreen() {
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [requires2FAForPassword, setRequires2FAForPassword] = useState(false);
   const [logoutAllDevices, setLogoutAllDevices] = useState(true);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   // 2FA Setup
   const [show2FADialog, setShow2FADialog] = useState(false);
@@ -59,6 +61,22 @@ export function SecurityScreen() {
       setTwoFAEnabled(true);
     }
   }, [user]);
+
+  const openPasswordModal = () => {
+    setError(null);
+    setPasswordModalOpen(true);
+  };
+
+  const closePasswordModal = () => {
+    setPasswordModalOpen(false);
+    setError(null);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setTwoFactorCode('');
+    setRequires2FAForPassword(false);
+    setLogoutAllDevices(true);
+  };
 
   const handleChangePassword = async () => {
     setError(null);
@@ -98,6 +116,7 @@ export function SecurityScreen() {
         }
 
         setSuccess(response.message || 'Senha alterada com sucesso!');
+        setPasswordModalOpen(false);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -215,136 +234,184 @@ export function SecurityScreen() {
 
           <View style={styles.divider} />
 
-          <View style={styles.form}>
-            {/* Senha atual */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Senha Atual</Text>
-              <View style={styles.passwordInputContainer}>
-                <TextInput
-                  style={styles.passwordInput}
-                  placeholder="Digite sua senha atual"
-                  placeholderTextColor={colors.text.tertiary}
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                  secureTextEntry={!showCurrentPassword}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowCurrentPassword(!showCurrentPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Ionicons
-                    name={showCurrentPassword ? 'eye-off' : 'eye'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Nova senha */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Nova Senha</Text>
-              <View style={styles.passwordInputContainer}>
-                <TextInput
-                  style={styles.passwordInput}
-                  placeholder="Digite sua nova senha"
-                  placeholderTextColor={colors.text.tertiary}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  secureTextEntry={!showNewPassword}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowNewPassword(!showNewPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Ionicons
-                    name={showNewPassword ? 'eye-off' : 'eye'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </TouchableOpacity>
-              </View>
-              <Text style={styles.helperText}>Mínimo de 6 caracteres</Text>
-            </View>
-
-            {/* Confirmar senha */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Confirmar Nova Senha</Text>
-              <View style={styles.passwordInputContainer}>
-                <TextInput
-                  style={[
-                    styles.passwordInput,
-                    confirmPassword !== '' && confirmPassword !== newPassword && styles.inputError,
-                  ]}
-                  placeholder="Confirme sua nova senha"
-                  placeholderTextColor={colors.text.tertiary}
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  secureTextEntry={!showConfirmPassword}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Ionicons
-                    name={showConfirmPassword ? 'eye-off' : 'eye'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </TouchableOpacity>
-              </View>
-              {confirmPassword !== '' && confirmPassword !== newPassword && (
-                <Text style={styles.errorText}>As senhas não coincidem</Text>
-              )}
-            </View>
-
-            {/* Código 2FA se necessário */}
-            {requires2FAForPassword && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Código 2FA</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="000000"
-                  placeholderTextColor={colors.text.tertiary}
-                  value={twoFactorCode}
-                  onChangeText={(text) => setTwoFactorCode(text.replace(/\D/g, ''))}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                />
-                <Text style={styles.helperText}>
-                  Digite o código de 6 dígitos do seu autenticador
-                </Text>
-              </View>
-            )}
-
-            {/* Toggle Logout All Devices */}
-            <View style={styles.toggleContainer}>
-              <Ionicons name="phone-portrait-outline" size={20} color={colors.text.secondary} />
-              <View style={styles.toggleContent}>
-                <Text style={styles.toggleLabel}>Desconectar todos os dispositivos</Text>
-                <Text style={styles.toggleDescription}>
-                  Ao alterar a senha, todos os outros dispositivos serão desconectados
-                </Text>
-              </View>
-              <Switch
-                value={logoutAllDevices}
-                onValueChange={setLogoutAllDevices}
-                trackColor={{ false: colors.border.medium, true: colors.secondary.main }}
-                thumbColor="#ffffff"
-              />
-            </View>
-
-            {/* Botão */}
-            <Button
-              onPress={handleChangePassword}
-              disabled={loading || !currentPassword || !newPassword || !confirmPassword}
-              loading={loading}
-              style={styles.saveButton}
-            >
-              Alterar Senha
-            </Button>
-          </View>
+          <Button onPress={openPasswordModal} style={styles.saveButton}>
+            Alterar Senha
+          </Button>
         </View>
+
+        <CustomModal
+          visible={passwordModalOpen}
+          onClose={closePasswordModal}
+          closeOnBackdropPress={!loading}
+          overlayStyle={styles.passwordModalOverlay}
+        >
+          <View style={styles.passwordModalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Alterar Senha</Text>
+              <TouchableOpacity onPress={closePasswordModal} disabled={loading}>
+                <Ionicons name="close" size={24} color={colors.text.primary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              style={styles.passwordModalScroll}
+              contentContainerStyle={styles.modalContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {error ? (
+                <View style={styles.alertError}>
+                  <Ionicons name="alert-circle" size={20} color={colors.states.error} />
+                  <Text style={styles.alertText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.form}>
+                {/* Senha atual */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Senha Atual</Text>
+                  <View style={styles.passwordInputContainer}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      placeholder="Digite sua senha atual"
+                      placeholderTextColor={colors.text.tertiary}
+                      value={currentPassword}
+                      onChangeText={setCurrentPassword}
+                      secureTextEntry={!showCurrentPassword}
+                      editable={!loading}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowCurrentPassword(!showCurrentPassword)}
+                      style={styles.eyeButton}
+                    >
+                      <Ionicons
+                        name={showCurrentPassword ? 'eye-off' : 'eye'}
+                        size={20}
+                        color={colors.text.secondary}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Nova senha */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Nova Senha</Text>
+                  <View style={styles.passwordInputContainer}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      placeholder="Digite sua nova senha"
+                      placeholderTextColor={colors.text.tertiary}
+                      value={newPassword}
+                      onChangeText={setNewPassword}
+                      secureTextEntry={!showNewPassword}
+                      editable={!loading}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowNewPassword(!showNewPassword)}
+                      style={styles.eyeButton}
+                    >
+                      <Ionicons
+                        name={showNewPassword ? 'eye-off' : 'eye'}
+                        size={20}
+                        color={colors.text.secondary}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={styles.helperText}>Mínimo de 6 caracteres</Text>
+                </View>
+
+                {/* Confirmar senha */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Confirmar Nova Senha</Text>
+                  <View style={styles.passwordInputContainer}>
+                    <TextInput
+                      style={[
+                        styles.passwordInput,
+                        confirmPassword !== '' && confirmPassword !== newPassword && styles.inputError,
+                      ]}
+                      placeholder="Confirme sua nova senha"
+                      placeholderTextColor={colors.text.tertiary}
+                      value={confirmPassword}
+                      onChangeText={setConfirmPassword}
+                      secureTextEntry={!showConfirmPassword}
+                      editable={!loading}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                      style={styles.eyeButton}
+                    >
+                      <Ionicons
+                        name={showConfirmPassword ? 'eye-off' : 'eye'}
+                        size={20}
+                        color={colors.text.secondary}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                  {confirmPassword !== '' && confirmPassword !== newPassword && (
+                    <Text style={styles.errorText}>As senhas não coincidem</Text>
+                  )}
+                </View>
+
+                {/* Código 2FA se necessário */}
+                {requires2FAForPassword && (
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Código 2FA</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="000000"
+                      placeholderTextColor={colors.text.tertiary}
+                      value={twoFactorCode}
+                      onChangeText={(text) => setTwoFactorCode(text.replace(/\D/g, ''))}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                    />
+                    <Text style={styles.helperText}>
+                      Digite o código de 6 dígitos do seu autenticador
+                    </Text>
+                  </View>
+                )}
+
+                {/* Toggle Logout All Devices */}
+                <View style={styles.toggleContainer}>
+                  <Ionicons name="phone-portrait-outline" size={20} color={colors.text.secondary} />
+                  <View style={styles.toggleContent}>
+                    <Text style={styles.toggleLabel}>Desconectar todos os dispositivos</Text>
+                    <Text style={styles.toggleDescription}>
+                      Ao alterar a senha, todos os outros dispositivos serão desconectados
+                    </Text>
+                  </View>
+                  <Switch
+                    value={logoutAllDevices}
+                    onValueChange={setLogoutAllDevices}
+                    trackColor={{ false: colors.border.medium, true: colors.secondary.main }}
+                    thumbColor="#ffffff"
+                  />
+                </View>
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <View style={styles.passwordModalActions}>
+                <Button
+                  variant="ghost"
+                  onPress={closePasswordModal}
+                  disabled={loading}
+                  style={styles.passwordModalActionButton}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  onPress={handleChangePassword}
+                  disabled={loading || !currentPassword || !newPassword || !confirmPassword}
+                  loading={loading}
+                  style={styles.passwordModalActionButton}
+                >
+                  Alterar Senha
+                </Button>
+              </View>
+            </View>
+          </View>
+        </CustomModal>
 
         {/* Seção: 2FA */}
         <View style={styles.section}>
@@ -788,6 +855,27 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
   },
   verifyButton: {
     marginTop: 8,
+  },
+  passwordModalOverlay: {
+    padding: 16,
+  },
+  passwordModalCard: {
+    backgroundColor: c.background.paper,
+    borderRadius: 16,
+    width: '100%',
+    maxWidth: 500,
+    maxHeight: '90%',
+    overflow: 'hidden',
+  },
+  passwordModalScroll: {
+    flexShrink: 1,
+  },
+  passwordModalActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  passwordModalActionButton: {
+    flex: 1,
   },
   modalContainer: {
     flex: 1,
