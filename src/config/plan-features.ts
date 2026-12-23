@@ -77,14 +77,14 @@ export interface PlanLimits {
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   FREE: {
-    // Produtos e Loja — FREE é perfil/comunidade; venda digital começa no LITE+
-    maxProducts: 0,
+    // Produtos e Loja — FREE permite até 2 pacotes (parametrizável no admin)
+    maxProducts: 2,
     canCreateCategories: false,
-    canUploadProductImages: false,
+    canUploadProductImages: true,
     canUploadPresentationVideo: false,
     canEnableShop: true,
-    maxFileSizePerFile: 0,
-    maxTotalFileSize: 0,
+    maxFileSizePerFile: 50,
+    maxTotalFileSize: 100,
     
     // Perfil - Aparência (FREE: imagem de fundo e temas prontos; modos avançados de fundo no PRO)
     canUploadBackgroundImage: true,
