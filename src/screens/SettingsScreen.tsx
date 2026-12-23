@@ -22,18 +22,18 @@ export function SettingsScreen() {
 
   const settingsOptions = [
     { 
-      id: 'links', 
-      title: 'Meus Links', 
-      subtitle: 'Gerenciar links',
-      icon: 'link-outline', 
-      screen: 'LinksSettings' 
-    },
-    { 
       id: 'appearance', 
       title: 'Perfil', 
       subtitle: 'Personalização do perfil',
       icon: 'color-palette-outline', 
       screen: 'AppearanceSettings' 
+    },
+    { 
+      id: 'links', 
+      title: 'Meus Links', 
+      subtitle: 'Gerenciar links',
+      icon: 'link-outline', 
+      screen: 'LinksSettings' 
     },
     { 
       id: 'analytics', 
