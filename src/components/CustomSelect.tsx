@@ -1,19 +1,18 @@
 import React from 'react';
 import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { SelectRow } from './SelectRow';
+import { SelectRow, type SelectOption, type SelectRowVariant } from './SelectRow';
 import { useThemedStyles } from '../contexts/ThemeContext';
 import type { AppPalette } from '../theme/palettes';
 
-export type CustomSelectOption = {
-  value: string;
-  label: string;
-};
+export type CustomSelectOption = SelectOption;
 
 type Props = {
   label?: string;
+  placeholder?: string;
   value: string;
   options: CustomSelectOption[];
   onChange: (value: string) => void;
+  variant?: SelectRowVariant;
   helperText?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -25,15 +24,17 @@ type Props = {
  */
 export function CustomSelect({
   label,
+  placeholder,
   value,
   options,
   onChange,
+  variant = 'default',
   helperText,
   disabled = false,
   style,
 }: Props) {
   const styles = useThemedStyles(createStyles);
-  const selectedLabel = options.find((o) => o.value === value)?.label ?? label ?? 'Selecionar';
+  const selectedLabel = options.find((o) => o.value === value)?.label ?? placeholder ?? label ?? 'Selecionar';
 
   return (
     <View style={[styles.wrap, style, disabled && styles.disabled]} pointerEvents={disabled ? 'none' : 'auto'}>
@@ -42,7 +43,14 @@ export function CustomSelect({
           {label}
         </Text>
       ) : null}
-      <SelectRow label={selectedLabel} value={value} options={options} onChange={onChange} size="full" />
+      <SelectRow
+        label={selectedLabel}
+        value={value}
+        options={options}
+        onChange={onChange}
+        size="full"
+        variant={variant}
+      />
       {helperText ? <Text style={styles.helper}>{helperText}</Text> : null}
     </View>
   );

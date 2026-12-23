@@ -18,7 +18,6 @@ import { showToast } from '../../CustomToast';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getProductCreationStorageLimits, validateFileSize, PlanType } from '../../../config/plan-features';
 import { getImageUrl } from '../../../utils/image';
-import type { PackContentDeliveryMode } from '../ProductCreationWizard';
 import { Button } from '../../Button';
 import { productsApi } from '../../../services/products';
 import { scrollFieldIntoView } from './scroll-field-into-view';
@@ -28,7 +27,6 @@ export type ProductStorageOptions = Parameters<typeof getProductCreationStorageL
 interface ContentStepProps {
   formData: any;
   setFormData: (data: any) => void;
-  isEditing?: boolean;
   /** Produto/rascunho no servidor — remover arquivo hospedado apaga do storage. */
   productId?: string | null;
   showMediaRequiredError?: boolean;
@@ -43,7 +41,6 @@ interface ContentStepProps {
 export function ContentStep({
   formData,
   setFormData,
-  isEditing = false,
   productId = null,
   showMediaRequiredError = false,
   storageOptions,
@@ -55,15 +52,12 @@ export function ContentStep({
 }: ContentStepProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const deliveryRef = useRef<any>(null);
   const filesRef = useRef<any>(null);
 
   useEffect(() => {
-    if (!focusNonce || !focusField) return;
-    const target = focusField === 'delivery' ? deliveryRef : focusField === 'files' ? filesRef : null;
-    if (!target) return;
+    if (!focusNonce || focusField !== 'files') return;
     const timer = setTimeout(() => {
-      scrollFieldIntoView(scrollRef, target, scrollYRef?.current ?? 0);
+      scrollFieldIntoView(scrollRef, filesRef, scrollYRef?.current ?? 0);
     }, 320);
     return () => clearTimeout(timer);
   }, [focusNonce, focusField, scrollRef, scrollYRef]);
@@ -286,58 +280,7 @@ export function ContentStep({
     return ft === 'image' || ft === 'video';
   };
 
-  const needsDeliveryChoice = !isEditing && !formData.contentDeliveryMode;
   const showLinksSection = formData.contentDeliveryMode === 'FILES_AND_LINKS';
-
-  const selectDeliveryMode = (mode: PackContentDeliveryMode) => {
-    setFormData({
-      ...formData,
-      contentDeliveryMode: mode,
-      links: mode === 'FILES_ONLY' ? [] : formData.links,
-    });
-  };
-
-  if (needsDeliveryChoice) {
-    return (
-      <View
-        ref={deliveryRef}
-        style={[styles.container, issueFields.includes('delivery') && styles.highlight]}
-      >
-        <Text style={styles.title}>O que você vai enviar neste pacote?</Text>
-        <Text style={styles.subtitle}>
-          Todo pacote precisa de pelo menos um arquivo de mídia na Melter. Links externos são
-          opcionais e não substituem arquivos.
-        </Text>
-
-        <TouchableOpacity
-          style={styles.choiceCard}
-          onPress={() => selectDeliveryMode('FILES_ONLY')}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="folder-outline" size={32} color={colors.secondary.main} />
-          <Text style={styles.choiceTitle}>Só arquivos</Text>
-          <Text style={styles.choiceDescription}>
-            Imagens, vídeos ou documentos que o comprador acessa na Melter.
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.choiceCard}
-          onPress={() => selectDeliveryMode('FILES_AND_LINKS')}
-          activeOpacity={0.85}
-        >
-          <View style={styles.choiceIconRow}>
-            <Ionicons name="folder-outline" size={28} color={colors.secondary.main} />
-            <Ionicons name="link-outline" size={24} color={colors.text.secondary} />
-          </View>
-          <Text style={styles.choiceTitle}>Arquivos + links</Text>
-          <Text style={styles.choiceDescription}>
-            Mídia na Melter e links extras (Drive, site, etc.) para o comprador.
-          </Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.container}>
@@ -517,31 +460,6 @@ export function ContentStep({
 }
 
 const createStyles = (c: AppPalette) => StyleSheet.create({
-  choiceCard: {
-    borderWidth: 1,
-    borderColor: c.border.medium,
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 12,
-    backgroundColor: c.background.paper,
-  },
-  choiceTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: c.text.primary,
-    marginTop: 8,
-  },
-  choiceDescription: {
-    fontSize: 14,
-    color: c.text.secondary,
-    marginTop: 4,
-    lineHeight: 20,
-  },
-  choiceIconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   alertInfo: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -564,16 +482,6 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
   header: {
     marginBottom: 8,
     gap: 4,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: c.text.primary,
-  },
-  subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: c.text.secondary,
   },
   section: {
     marginBottom: 24,

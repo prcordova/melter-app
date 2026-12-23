@@ -15,10 +15,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme, useThemedStyles } from '../contexts/ThemeContext';
 import type { AppPalette } from '../theme/palettes';
 
-interface SelectOption {
+export interface SelectOption {
   value: string;
   label: string;
+  /** Cor de fundo da opção (variant `filledColor`). */
+  fillColor?: string;
+  /** Cor do texto da opção (variant `filledColor`). */
+  textColor?: string;
+  /** Cor de destaque opcional ao lado do label (variant `filledColor`). */
+  accentColor?: string;
 }
+
+export type SelectRowVariant = 'default' | 'filledColor';
 
 type SelectRowSize = 'compact' | 'small' | 'medium' | 'large' | 'full';
 
@@ -28,6 +36,7 @@ interface SelectRowProps {
   options: SelectOption[];
   onChange: (value: string) => void;
   size?: SelectRowSize;
+  variant?: SelectRowVariant;
   /** Gatilho só com ícone (36×36); o `label` vira título do dropdown. */
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   /** Destaca o ícone (ex.: valor diferente do padrão). */
@@ -86,6 +95,7 @@ export function SelectRow({
   options,
   onChange,
   size = 'full',
+  variant = 'default',
   icon,
   iconActive = false,
 }: SelectRowProps) {
@@ -105,9 +115,14 @@ export function SelectRow({
   const chevronSize = SIZE_CHEVRON_MAP[size];
   const isCompact = size === 'compact';
 
-  const selectedLabel = useMemo(() => {
-    return options.find((option) => option.value === value)?.label || label;
-  }, [label, options, value]);
+  const selectedOption = useMemo(
+    () => options.find((option) => option.value === value),
+    [options, value]
+  );
+  const selectedLabel = selectedOption?.label || label;
+  const isFilledColor = variant === 'filledColor';
+  const triggerFill = isFilledColor ? selectedOption?.fillColor : undefined;
+  const triggerTextColor = isFilledColor ? selectedOption?.textColor : undefined;
 
   const handleTriggerPress = () => {
     if (open) {
@@ -181,17 +196,32 @@ export function SelectRow({
                 paddingHorizontal: triggerSizeStyle.paddingHorizontal,
                 borderRadius: triggerSizeStyle.borderRadius,
               },
+              triggerFill ? { backgroundColor: triggerFill } : null,
             ]}
             onPress={handleTriggerPress}
             activeOpacity={0.75}
           >
-            <Text style={[styles.triggerText, textSizeStyle]} numberOfLines={1}>
-              {selectedLabel}
-            </Text>
+            <View style={styles.optionLabelRow}>
+              {isFilledColor && selectedOption?.accentColor ? (
+                <View
+                  style={[styles.accentDot, { backgroundColor: selectedOption.accentColor }]}
+                />
+              ) : null}
+              <Text
+                style={[
+                  styles.triggerText,
+                  textSizeStyle,
+                  triggerTextColor ? { color: triggerTextColor } : null,
+                ]}
+                numberOfLines={1}
+              >
+                {selectedLabel}
+              </Text>
+            </View>
             <Ionicons
               name={open ? 'chevron-up' : 'chevron-down'}
               size={chevronSize}
-              color={colors.secondary.main}
+              color={triggerTextColor ?? colors.secondary.main}
             />
           </TouchableOpacity>
         )}
@@ -226,25 +256,44 @@ export function SelectRow({
               >
                 {options.map((option) => {
                   const selected = option.value === value;
+                  const useFill = isFilledColor && Boolean(option.fillColor);
                   return (
                     <TouchableOpacity
                       key={option.value}
-                      style={[styles.option, isCompact && styles.optionCompact, selected && styles.optionSelected]}
+                      style={[
+                        styles.option,
+                        isCompact && styles.optionCompact,
+                        selected && !useFill && styles.optionSelected,
+                        useFill && {
+                          backgroundColor: option.fillColor,
+                          borderColor: selected ? colors.secondary.main : 'rgba(128,128,128,0.28)',
+                          borderWidth: selected ? 2 : 1,
+                        },
+                      ]}
                       onPress={() => {
                         onChange(option.value);
                         setOpen(false);
                       }}
                       activeOpacity={0.75}
                     >
-                      <Text
-                        style={[
-                          styles.optionText,
-                          isCompact && styles.optionTextCompact,
-                          selected && styles.optionTextSelected,
-                        ]}
-                      >
-                        {option.label}
-                      </Text>
+                      <View style={styles.optionLabelRow}>
+                        {useFill && option.accentColor ? (
+                          <View
+                            style={[styles.accentDot, { backgroundColor: option.accentColor }]}
+                          />
+                        ) : null}
+                        <Text
+                          style={[
+                            styles.optionText,
+                            isCompact && styles.optionTextCompact,
+                            selected && !useFill && styles.optionTextSelected,
+                            useFill && option.textColor ? { color: option.textColor } : null,
+                            useFill && selected ? { fontWeight: '700' } : null,
+                          ]}
+                        >
+                          {option.label}
+                        </Text>
+                      </View>
                     </TouchableOpacity>
                   );
                 })}
@@ -349,5 +398,18 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
   },
   optionTextSelected: {
     color: c.secondary.main,
+  },
+  optionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  accentDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(128,128,128,0.35)',
   },
 });

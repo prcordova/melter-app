@@ -35,6 +35,16 @@ import { ProfileGradientEffectSection } from './ProfileGradientEffectSection';
 import { ProfileAiModerationModal } from '../../components/profile/ProfileAiModerationModal';
 import { ProfileContentSafetyHint } from '../../components/profile/ProfileContentSafetyHint';
 import type { ProfileContentSafetyPublic } from '../../types/profile-content-safety';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { CustomModal } from '../../components/CustomModal';
+import { CustomSelect } from '../../components/CustomSelect';
+import {
+  PROFILE_THEME_COLOR_KEYS,
+  PROFILE_THEME_PRESETS,
+  type ProfileThemePresetId,
+} from '../../config/users/profile-appearance-themes';
+
+type AppearanceEditMode = 'simple' | 'advanced';
 
 interface ProfileSettings {
   backgroundColor: string;
@@ -70,6 +80,8 @@ interface ProfileSettings {
   statusMessageTextColor: string | null;
   statusMessageContainerBg: string | null;
   statusMessageBubbleBg: string | null;
+  /** Tema pronto (modo Simples, todos os planos); null = cores livres. */
+  themePresetId: ProfileThemePresetId | null;
 }
 
 interface UserStatus {
@@ -135,7 +147,14 @@ export function AppearanceSettingsScreen() {
     statusMessageTextColor: null,
     statusMessageContainerBg: null,
     statusMessageBubbleBg: null,
+    themePresetId: null,
   });
+  const navigation = useNavigation();
+  const route = useRoute();
+  const isOnboarding = (route.params as { onboarding?: boolean } | undefined)?.onboarding === true;
+  const [editMode, setEditMode] = useState<AppearanceEditMode>('simple');
+  const [onboardingSavedOpen, setOnboardingSavedOpen] = useState(false);
+  const isAdvanced = editMode === 'advanced' && !isOnboarding;
 
   const [userStatus, setUserStatus] = useState<UserStatus>({
     visibility: 'online',
@@ -245,6 +264,7 @@ export function AppearanceSettingsScreen() {
             profile.statusMessageBubbleBg !== undefined && profile.statusMessageBubbleBg !== null
               ? profile.statusMessageBubbleBg
               : null,
+          themePresetId: profile.themePresetId ?? null,
         }));
 
         setUsernameEffect(mergeUsernameDisplayEffect(profile.usernameDisplayEffect));
@@ -273,6 +293,11 @@ export function AppearanceSettingsScreen() {
   const handleSettingsChange = (updates: Partial<ProfileSettings>) => {
     setSettings((prev) => {
       const newSettings = { ...prev, ...updates };
+      // Cor editada à mão (modo Avançado) sai do tema pronto.
+      const touchesThemeColor = PROFILE_THEME_COLOR_KEYS.some((key) => key in updates);
+      if (touchesThemeColor && !('themePresetId' in updates)) {
+        newSettings.themePresetId = null;
+      }
       // Garantir que backgroundOverlayOpacity sempre seja um número válido entre 0 e 100
       if (newSettings.backgroundOverlayOpacity !== undefined) {
         newSettings.backgroundOverlayOpacity = Math.max(0, Math.min(100, Number(newSettings.backgroundOverlayOpacity) || 0));
@@ -437,9 +462,10 @@ export function AppearanceSettingsScreen() {
         hideIdentityInPostReactions: snapshotHideIdentityInPostReactions,
         hideStoryViewersList: snapshotHideStoryViewersList,
         postsLimit: Math.min(3, Math.max(1, Math.round(Number(settings.postsLimit)) || 3)),
+        themePresetId: settings.themePresetId ?? null,
       };
 
-      // Background image (LITE+)
+      // Background image (todos os planos)
       if (PLAN_LIMITS[planType].canUploadBackgroundImage) {
         if (uploadedBackgroundUrl) {
           profilePayload.backgroundImage = uploadedBackgroundUrl;
@@ -517,6 +543,7 @@ export function AppearanceSettingsScreen() {
 
       setHasChanges(false);
       showToast.success('Sucesso', 'Alterações salvas com sucesso');
+      if (isOnboarding) setOnboardingSavedOpen(true);
     } catch (error) {
       console.error('Erro ao salvar alterações:', error);
       showToast.error('Erro', 'Não foi possível salvar as alterações');
@@ -547,6 +574,59 @@ export function AppearanceSettingsScreen() {
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {!isOnboarding ? (
+          <View style={styles.modeRow} accessibilityRole="radiogroup">
+            {(
+              [
+                { value: 'simple', label: 'Simples', hint: 'Temas prontos, foto e fundo' },
+                { value: 'advanced', label: 'Avançado', hint: 'Todas as cores e ajustes' },
+              ] as const
+            ).map((option) => {
+              const selected = editMode === option.value;
+              return (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[styles.modeOption, selected && styles.modeOptionActive]}
+                  onPress={() => setEditMode(option.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                >
+                  <Text style={[styles.modeOptionTitle, selected && styles.modeOptionTitleActive]}>
+                    {option.label}
+                  </Text>
+                  <Text style={styles.modeOptionHint}>{option.hint}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {!isAdvanced ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>🎨 Temas</Text>
+            <Text style={styles.helperCaption}>
+              Um toque aplica fundo, cards, textos e botões. Disponível em todos os planos.
+            </Text>
+            <CustomSelect
+              variant="filledColor"
+              placeholder="Escolher tema"
+              value={settings.themePresetId ?? ''}
+              options={PROFILE_THEME_PRESETS.map((preset) => ({
+                value: preset.id,
+                label: preset.name,
+                fillColor: preset.colors.backgroundColor,
+                textColor: preset.colors.textColor,
+                accentColor: preset.colors.buttonBackgroundColor,
+              }))}
+              onChange={(presetId) => {
+                const preset = PROFILE_THEME_PRESETS.find((p) => p.id === presetId);
+                if (!preset) return;
+                handleSettingsChange({ ...preset.colors, themePresetId: preset.id });
+              }}
+            />
+          </View>
+        ) : null}
+
         {/* Seção: Avatar e Bio */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>👤 Avatar e Bio</Text>
@@ -581,6 +661,7 @@ export function AppearanceSettingsScreen() {
             />
           </View>
 
+          {isAdvanced ? (
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Status de Visibilidade</Text>
             <View style={styles.statusContainer}>
@@ -616,6 +697,7 @@ export function AppearanceSettingsScreen() {
               </TouchableOpacity>
             </View>
           </View>
+          ) : null}
 
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Mensagem Personalizada</Text>
@@ -630,6 +712,8 @@ export function AppearanceSettingsScreen() {
             <Text style={styles.charCount}>{userStatus.customMessage.length}/100</Text>
           </View>
 
+          {isAdvanced ? (
+          <>
           <Text style={[styles.fieldLabel, { marginTop: 8 }]}>Aparência do balão de status</Text>
           <Text style={{ fontSize: 12, color: colors.text.secondary, marginBottom: 12 }}>
             Cores do balão no perfil público (STARTER ou superior).
@@ -664,8 +748,11 @@ export function AppearanceSettingsScreen() {
               </Text>
             </TouchableOpacity>
           </PlanLocker>
+          </>
+          ) : null}
         </View>
 
+        {isAdvanced ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>👁 Visibilidade do perfil</Text>
           <Text style={styles.helperCaption}>
@@ -776,11 +863,13 @@ export function AppearanceSettingsScreen() {
             </View>
           </PlanLocker>
         </View>
+        ) : null}
 
         {/* Seção: Background */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>🎨 Background</Text>
           
+          {isAdvanced ? (
           <PlanLocker requiredPlan="STARTER" currentPlan={user?.plan?.type}>
             <ColorPickerField
               label="Cor de Fundo"
@@ -788,8 +877,9 @@ export function AppearanceSettingsScreen() {
               onChange={(color) => handleSettingsChange({ backgroundColor: color })}
             />
           </PlanLocker>
+          ) : null}
 
-          <PlanLocker requiredPlan="LITE" currentPlan={user?.plan?.type}>
+          <View>
             <View style={styles.fieldContainer}>
               <Text style={styles.fieldLabel}>Imagem de Fundo</Text>
               {(backgroundPreview || settings.backgroundImage) ? (
@@ -818,8 +908,10 @@ export function AppearanceSettingsScreen() {
                 </TouchableOpacity>
               )}
             </View>
-          </PlanLocker>
+          </View>
 
+          {isAdvanced ? (
+          <>
           <PlanLocker requiredPlan="PRO" currentPlan={user?.plan?.type}>
             <View style={styles.fieldContainer}>
               <Text style={styles.fieldLabel}>
@@ -890,8 +982,12 @@ export function AppearanceSettingsScreen() {
               </View>
             </PlanLocker>
           )}
+          </>
+          ) : null}
         </View>
 
+        {isAdvanced ? (
+        <>
         {/* Seção: Cores dos Textos */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>🎨 Cores dos Textos</Text>
@@ -1054,6 +1150,8 @@ export function AppearanceSettingsScreen() {
             </PlanLocker>
           )}
         </View>
+        </>
+        ) : null}
 
       </ScrollView>
 
@@ -1078,6 +1176,25 @@ export function AppearanceSettingsScreen() {
       )}
 
       <ProfileAiModerationModal visible={aiAnalyzing} />
+      <CustomModal
+        visible={onboardingSavedOpen}
+        title="Perfil salvo!"
+        message="Você pode voltar depois em Aparência → Avançado para ajustar cada cor. Agora monte sua loja."
+        icon="checkmark-circle"
+        onClose={() => setOnboardingSavedOpen(false)}
+        buttons={[
+          { text: 'Continuar editando', style: 'cancel', onPress: () => setOnboardingSavedOpen(false) },
+          {
+            text: 'Avançar para minha loja',
+            onPress: () => {
+              setOnboardingSavedOpen(false);
+              if (user?.username) {
+                (navigation as any).navigate('MyShop', { username: user.username });
+              }
+            },
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -1156,6 +1273,37 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
     color: c.text.secondary,
     marginBottom: 16,
     lineHeight: 18,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  modeOption: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: c.border.medium,
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: c.background.paper,
+  },
+  modeOptionActive: {
+    borderColor: c.primary.main,
+    borderWidth: 2,
+  },
+  modeOptionTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: c.text.primary,
+  },
+  modeOptionTitleActive: {
+    color: c.primary.main,
+  },
+  modeOptionHint: {
+    fontSize: 12,
+    color: c.text.secondary,
+    marginTop: 2,
   },
   fieldContainer: {
     marginBottom: 16,

@@ -51,6 +51,11 @@ export interface ProductCreationWizardProps {
 
 const steps = ['Conteúdo', 'Detalhes', 'Revisão'];
 
+const DELIVERY_MODE_OPTIONS: Array<{ value: PackContentDeliveryMode; label: string }> = [
+  { value: 'FILES_ONLY', label: 'Só arquivos' },
+  { value: 'FILES_AND_LINKS', label: 'Arquivos + links' },
+];
+
 export type { PackContentDeliveryMode };
 
 export function ProductCreationWizard({
@@ -78,7 +83,7 @@ export function ProductCreationWizard({
 
   const [formData, setFormData] = useState({
     // Step 1: Conteúdo
-    contentDeliveryMode: null as PackContentDeliveryMode | null,
+    contentDeliveryMode: 'FILES_ONLY' as PackContentDeliveryMode | null,
     files: [] as any[],
     links: [] as Array<{ id: string; url: string; title: string; description: string }>,
     modules: [] as any[],
@@ -199,7 +204,7 @@ export function ProductCreationWizard({
     } else if (!product && visible) {
       // Reset para novo produto
       setFormData({
-        contentDeliveryMode: null,
+        contentDeliveryMode: 'FILES_ONLY',
         files: [],
         links: [],
         modules: [],
@@ -279,11 +284,11 @@ export function ProductCreationWizard({
     setActiveStep(stepIndex);
   };
 
-  const resetContentDeliveryChoice = () => {
+  const changeContentDeliveryMode = (mode: PackContentDeliveryMode) => {
     setFormData((prev) => ({
       ...prev,
-      contentDeliveryMode: null,
-      links: [],
+      contentDeliveryMode: mode,
+      links: mode === 'FILES_ONLY' ? [] : prev.links,
     }));
   };
 
@@ -307,7 +312,6 @@ export function ProductCreationWizard({
           <ContentStep
             formData={formData}
             setFormData={setFormData}
-            isEditing={isEditing}
             productId={serverProductId}
             showMediaRequiredError={showMediaRequiredError}
             storageOptions={storageOptions}
@@ -352,8 +356,8 @@ export function ProductCreationWizard({
     }
   };
 
-  const showStorageUsage =
-    activeStep === 0 && Boolean(isEditing || formData.contentDeliveryMode);
+  const showStorageUsage = activeStep === 0;
+  const currentDeliveryMode: PackContentDeliveryMode = formData.contentDeliveryMode ?? 'FILES_ONLY';
 
   const handleClose = () => {
     if (!saving) {
@@ -378,9 +382,38 @@ export function ProductCreationWizard({
           <View style={[styles.modalContainer, styles.modalContainerFullScreen]}>
             {/* Header */}
             <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
-              <Text style={styles.title}>
-                {isEditing ? 'Editar Produto' : 'Criar Produto Digital'}
-              </Text>
+              <View style={styles.headerTitleColumn}>
+                <Text style={styles.title}>
+                  {isEditing ? 'Editar Produto' : 'Criar Produto Digital'}
+                </Text>
+                {activeStep === 0 ? (
+                  <View style={styles.deliveryRow} accessibilityRole="radiogroup">
+                    <Text style={styles.deliveryLabel}>Tipo de envio:</Text>
+                    {DELIVERY_MODE_OPTIONS.map((option) => {
+                      const selected = option.value === currentDeliveryMode;
+                      return (
+                        <TouchableOpacity
+                          key={option.value}
+                          style={[styles.deliveryChip, selected && styles.deliveryChipSelected]}
+                          onPress={() => changeContentDeliveryMode(option.value)}
+                          disabled={saving || selected}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected }}
+                        >
+                          <Text
+                            style={[
+                              styles.deliveryChipText,
+                              selected && styles.deliveryChipTextSelected,
+                            ]}
+                          >
+                            {option.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
               <TouchableOpacity onPress={handleClose} disabled={saving}>
                 <Ionicons name="close" size={24} color={colors.text.primary} />
               </TouchableOpacity>
@@ -509,21 +542,11 @@ export function ProductCreationWizard({
             >
               <TouchableOpacity
                 style={[styles.button, styles.backButton]}
-                onPress={
-                  activeStep === 0
-                    ? formData.contentDeliveryMode && !isEditing
-                      ? resetContentDeliveryChoice
-                      : handleClose
-                    : handleBack
-                }
+                onPress={activeStep === 0 ? handleClose : handleBack}
                 disabled={saving}
               >
                 <Text style={styles.backButtonText}>
-                  {activeStep === 0
-                    ? formData.contentDeliveryMode && !isEditing
-                      ? 'Voltar'
-                      : 'Cancelar'
-                    : 'Voltar'}
+                  {activeStep === 0 ? 'Cancelar' : 'Voltar'}
                 </Text>
               </TouchableOpacity>
 
@@ -591,11 +614,45 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: c.border.light,
   },
+  headerTitleColumn: {
+    flex: 1,
+    gap: 8,
+    paddingRight: 12,
+  },
   title: {
     fontSize: 20,
     fontWeight: '600',
     color: c.text.primary,
-    flex: 1,
+  },
+  deliveryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  deliveryLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: c.text.secondary,
+  },
+  deliveryChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: c.border.medium,
+  },
+  deliveryChipSelected: {
+    backgroundColor: c.secondary.main,
+    borderColor: c.secondary.main,
+  },
+  deliveryChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: c.text.primary,
+  },
+  deliveryChipTextSelected: {
+    color: '#ffffff',
   },
   stepperContainer: {
     flexDirection: 'row',

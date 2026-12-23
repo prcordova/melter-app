@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { userApi } from '../services/api';
 import { isTermsVersionCurrent } from '../constants/terms';
@@ -60,6 +61,7 @@ export function OnboardingTourGate({
   tabBarPaddingBottom,
 }: OnboardingTourGateProps) {
   const { user, biometricUnlockRequired } = useAuth();
+  const navigation = useNavigation();
   const [pending, setPending] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -112,6 +114,11 @@ export function OnboardingTourGate({
   const close = (action: 'completed' | 'skipped') => {
     setPending(false);
     void userApi.trackOnboardingTour(action).catch(() => {});
+    // Gate fica fora do Tab.Navigator: navega a partir da stack raiz (`Main`).
+    (navigation as any).navigate('Main', {
+      screen: 'ProfileStack',
+      params: { screen: 'AppearanceSettings', params: { onboarding: true } },
+    });
   };
 
   return (

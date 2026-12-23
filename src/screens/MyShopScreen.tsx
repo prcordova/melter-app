@@ -791,6 +791,7 @@ export function MyShopScreen() {
     setActiveTab('products');
     setEditingProduct(null);
     setShowCreateProductModal(true);
+    showToast.success('Loja enviada!', 'Enquanto analisamos, monte seu 1º pacote agora.');
   };
 
   const filteredProducts = useMemo(() => {

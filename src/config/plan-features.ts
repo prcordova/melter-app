@@ -86,8 +86,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     maxFileSizePerFile: 0,
     maxTotalFileSize: 0,
     
-    // Perfil - Aparência (identidade básica no FREE; modos avançados de fundo no PRO)
-    canUploadBackgroundImage: false,
+    // Perfil - Aparência (FREE: imagem de fundo e temas prontos; modos avançados de fundo no PRO)
+    canUploadBackgroundImage: true,
     canChangeBackgroundMode: false,
     canToggleBackgroundOverlay: false,
     canCustomizeColors: false,
