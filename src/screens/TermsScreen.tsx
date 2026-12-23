@@ -336,11 +336,11 @@ export function TermsScreen() {
               banimento permanente, perda de acesso a todos os produtos comprados, e retenção de saldo em carteira.
             </Text>
             <Text style={styles.sectionText}>
-              <Text style={styles.bold}>4.6 Vídeo de apresentação do pacote:</Text> Vendedores com plano <Text style={styles.bold}>PRO+</Text> podem
+              <Text style={styles.bold}>4.6 Vídeo de apresentação do pacote:</Text> Vendedores com plano <Text style={styles.bold}>STARTER</Text> ou superior podem
               enviar <Text style={styles.bold}>1 vídeo de apresentação</Text> por pacote (máximo 5 minutos ou 100 MB). O arquivo é
               armazenado de forma <Text style={styles.bold}>pública</Text> no armazenamento da Melter, <Text style={styles.bold}>conta na cota de
               armazenamento do pacote</Text> e passa por <Text style={styles.bold}>moderação</Text> antes de aparecer na vitrine
-              (botão &quot;Saiba mais&quot;) e no modal de compra. Se o plano for rebaixado abaixo de PRO+, o vídeo permanece
+              (botão &quot;Saiba mais&quot;) e no modal de compra. Se o plano for rebaixado abaixo de STARTER, o vídeo permanece
               guardado mas deixa de ser exibido publicamente até a reativação do plano elegível. A Melter pode
               aprovar, rejeitar (com motivo) ou remover o vídeo a qualquer momento.
             </Text>
