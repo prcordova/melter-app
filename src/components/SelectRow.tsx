@@ -256,19 +256,14 @@ export function SelectRow({
               >
                 {options.map((option) => {
                   const selected = option.value === value;
-                  const useFill = isFilledColor && Boolean(option.fillColor);
+                  const showAccent = isFilledColor && Boolean(option.accentColor);
                   return (
                     <TouchableOpacity
                       key={option.value}
                       style={[
                         styles.option,
                         isCompact && styles.optionCompact,
-                        selected && !useFill && styles.optionSelected,
-                        useFill && {
-                          backgroundColor: option.fillColor,
-                          borderColor: selected ? colors.secondary.main : 'rgba(128,128,128,0.28)',
-                          borderWidth: selected ? 2 : 1,
-                        },
+                        selected && styles.optionSelected,
                       ]}
                       onPress={() => {
                         onChange(option.value);
@@ -277,7 +272,7 @@ export function SelectRow({
                       activeOpacity={0.75}
                     >
                       <View style={styles.optionLabelRow}>
-                        {useFill && option.accentColor ? (
+                        {showAccent && option.accentColor ? (
                           <View
                             style={[styles.accentDot, { backgroundColor: option.accentColor }]}
                           />
@@ -286,9 +281,7 @@ export function SelectRow({
                           style={[
                             styles.optionText,
                             isCompact && styles.optionTextCompact,
-                            selected && !useFill && styles.optionTextSelected,
-                            useFill && option.textColor ? { color: option.textColor } : null,
-                            useFill && selected ? { fontWeight: '700' } : null,
+                            selected && styles.optionTextSelected,
                           ]}
                         >
                           {option.label}

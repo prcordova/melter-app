@@ -603,6 +603,20 @@ export function AppearanceSettingsScreen() {
         {!isAdvanced ? (
           <>
             <View style={styles.section}>
+              <Text style={styles.sectionTitle}>👤 Foto de perfil</Text>
+              <View style={styles.avatarContainer}>
+                <EditableAvatar
+                  src={avatarPreview || user?.avatar || null}
+                  username={user?.username}
+                  planType={user?.plan?.type}
+                  editable
+                  onAvatarChange={handleAvatarChange}
+                  size={96}
+                />
+              </View>
+            </View>
+
+            <View style={styles.section}>
               <Text style={styles.sectionTitle}>🎨 Background</Text>
               <View style={styles.fieldContainer}>
                 <Text style={styles.fieldLabel}>Imagem de Fundo</Text>
@@ -686,20 +700,6 @@ export function AppearanceSettingsScreen() {
                   handleSettingsChange({ ...preset.colors, themePresetId: preset.id });
                 }}
               />
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>👤 Foto de perfil</Text>
-              <View style={styles.avatarContainer}>
-                <EditableAvatar
-                  src={avatarPreview || user?.avatar || null}
-                  username={user?.username}
-                  planType={user?.plan?.type}
-                  editable
-                  onAvatarChange={handleAvatarChange}
-                  size={96}
-                />
-              </View>
             </View>
           </>
         ) : (
