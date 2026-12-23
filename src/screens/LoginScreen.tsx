@@ -12,6 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
+import { useAppUpdate } from '../contexts/AppUpdateContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
@@ -39,6 +40,13 @@ export function LoginScreen() {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const { login, loginWithDevice, confirmCancelDeletionLogin } = useAuth();
+  const {
+    status: updateStatus,
+    latestVersion,
+    canCheck: canCheckUpdate,
+    checkNow: checkUpdateNow,
+    openUpdate,
+  } = useAppUpdate();
   const navigation = useNavigation();
   const [formData, setFormData] = useState({
     username: '',
@@ -150,12 +158,28 @@ export function LoginScreen() {
     setRecentUsernames([]);
   };
 
+  const ensureMinVersionBeforeLogin = useCallback(async (): Promise<boolean> => {
+    if (__DEV__ || !canCheckUpdate) return true;
+    if (updateStatus === 'required') return false;
+    if (updateStatus === 'unknown') {
+      const next = await checkUpdateNow();
+      return next !== 'required';
+    }
+    return true;
+  }, [canCheckUpdate, updateStatus, checkUpdateNow]);
+
   const handleSubmit = async (codeOverride?: string) => {
     const code = codeOverride ?? twoFactorCode;
     setError('');
     setLoading(true);
 
     try {
+      const versionOk = await ensureMinVersionBeforeLogin();
+      if (!versionOk) {
+        setLoading(false);
+        return;
+      }
+
       const result = await login(
         formData.username,
         formData.password,
@@ -324,6 +348,24 @@ export function LoginScreen() {
               {/* Logo/Título */}
               <Text style={styles.logo}>Melter</Text>
               <Text style={styles.formTitle}>Bem Vindo!</Text>
+
+              {/* Banner de atualização opcional */}
+              {updateStatus === 'available' && (
+                <TouchableOpacity
+                  style={styles.updateBanner}
+                  onPress={() => void openUpdate()}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="cloud-download-outline" size={18} color={colors.primary.main} />
+                  <View style={styles.updateBannerTextWrap}>
+                    <Text style={styles.updateBannerTitle}>
+                      Nova versão disponível{latestVersion ? ` (${latestVersion})` : ''}
+                    </Text>
+                    <Text style={styles.updateBannerSub}>Toque para baixar e atualizar</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.primary.main} />
+                </TouchableOpacity>
+              )}
 
               {/* Mensagem de erro */}
               {error && (
@@ -742,6 +784,31 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
   },
   btnMuted: {
     opacity: 0.6,
+  },
+  updateBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: c.border.light,
+    backgroundColor: c.background.tertiary,
+    marginBottom: 16,
+  },
+  updateBannerTextWrap: {
+    flex: 1,
+  },
+  updateBannerTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: c.text.primary,
+  },
+  updateBannerSub: {
+    fontSize: 12,
+    color: c.text.secondary,
+    marginTop: 1,
   },
 });
 
