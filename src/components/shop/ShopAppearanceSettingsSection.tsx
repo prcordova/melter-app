@@ -80,7 +80,8 @@ export function ShopAppearanceSettingsSection({
   );
 
   const planType = resolveUserPlanType(currentPlan) as PlanType;
-  const canEditBackground = hasFeatureAccess(planType, 'canUploadShopBackgroundImage');
+  const canEditBackgroundMode = hasFeatureAccess(planType, 'canChangeShopBackgroundMode');
+  const canEditBackgroundOverlay = hasFeatureAccess(planType, 'canToggleShopBackgroundOverlay');
   const canEditTitleColor = hasFeatureAccess(planType, 'canCustomizeShopTitleColor');
   const canEditTitleEffect = hasFeatureAccess(planType, 'canCustomizeShopTitleDisplayEffect');
 
@@ -168,9 +169,9 @@ export function ShopAppearanceSettingsSection({
     try {
       setSavingAppearance(true);
       const response = await shopApi.updateAppearance({
-        ...(canEditBackground
+        ...(canEditBackgroundMode ? { backgroundMode: value.backgroundMode } : {}),
+        ...(canEditBackgroundOverlay
           ? {
-              backgroundMode: value.backgroundMode,
               backgroundOverlay: value.backgroundOverlay,
               backgroundOverlayOpacity: value.backgroundOverlayOpacity,
             }
@@ -221,7 +222,7 @@ export function ShopAppearanceSettingsSection({
       ) : null}
 
       <View style={[styles.inner, busy && styles.innerBusy]}>
-        <PlanLocker requiredPlan="PRO" currentPlan={planType}>
+        <PlanLocker requiredPlan="STARTER" currentPlan={planType}>
           <View style={styles.block}>
             {uploadingBackground ? (
               <View style={styles.uploadOverlay}>
@@ -269,7 +270,11 @@ export function ShopAppearanceSettingsSection({
                 </Button>
               ) : null}
             </View>
+          </View>
+        </PlanLocker>
 
+        <PlanLocker requiredPlan="PRO" currentPlan={planType}>
+          <View style={styles.block}>
             {hasCustomBackground ? (
               <CustomSelect
                 label="Modo de exibição"

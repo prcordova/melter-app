@@ -195,7 +195,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     canControlFollowListsPrivacy: false,
     canHideIdentityInPostReactions: false,
     canHideStoryViewersList: false,
-    canUploadShopBackgroundImage: false,
+    canUploadShopBackgroundImage: true,
     canChangeShopBackgroundMode: false,
     canToggleShopBackgroundOverlay: false,
     canCustomizeShopTitleColor: true,
@@ -743,7 +743,7 @@ export function validateShopAppearanceSettings(
   if (settings.backgroundImage && !limits.canUploadShopBackgroundImage) {
     return {
       valid: false,
-      error: 'Imagem de fundo da loja disponível apenas nos planos PRO e PRO+',
+      error: 'Imagem de fundo da loja disponível a partir do plano Starter',
     }
   }
 
