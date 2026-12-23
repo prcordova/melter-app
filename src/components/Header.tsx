@@ -29,6 +29,7 @@ import { getTabNavigator } from '../navigation/get-tab-navigator';
 import { useAppUpdate } from '../contexts/AppUpdateContext';
 import { usePusher } from '../hooks/usePusher';
 import { CustomIconAlert } from './CustomIconAlert';
+import { UnifiedSearchModal } from './UnifiedSearchModal';
 
 interface HeaderProps {
   onLogoPress?: () => void;
@@ -45,6 +46,7 @@ export function Header({
   const navigation = useNavigation<any>();
   const { user, logout } = useAuth();
   const [menuVisible, setMenuVisible] = useState(false);
+  const [searchVisible, setSearchVisible] = useState(false);
   const [statusVisibility, setStatusVisibility] = useState<UserVisibility>('online');
   const [headerPending, setHeaderPending] = useState<{
     hasAny: boolean
@@ -303,6 +305,14 @@ export function Header({
             ) : null}
           </TouchableOpacity>
         )}
+        <TouchableOpacity
+          onPress={() => setSearchVisible(true)}
+          activeOpacity={0.7}
+          accessibilityLabel="Buscar"
+          style={styles.updateButton}
+        >
+          <Ionicons name="search-outline" size={22} color={colors.icon.primary} />
+        </TouchableOpacity>
         <NotificationButton />
         
         <TouchableOpacity
@@ -332,6 +342,7 @@ export function Header({
         </TouchableOpacity>
       </View>
 
+      <UnifiedSearchModal visible={searchVisible} onClose={() => setSearchVisible(false)} />
       {user && (
         <Modal
           visible={menuVisible}
