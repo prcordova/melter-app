@@ -214,9 +214,11 @@ export function MessagesScreen() {
     [archivedCursor, inboxCursor]
   );
 
+  const hasLoadedInboxRef = useRef(false);
   const refreshInbox = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedInboxRef.current) setLoading(true);
     await Promise.all([loadConversationsList(false, true), fetchRequestsInbox()]);
+    hasLoadedInboxRef.current = true;
     setLoading(false);
   }, [loadConversationsList, fetchRequestsInbox]);
 

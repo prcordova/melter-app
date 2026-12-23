@@ -177,7 +177,7 @@ export function ProductCreationWizard({
         modules: [],
         title: normalizeDraftTitleForWizard(product.title),
         description: product.description || '',
-        tags: product.tags || '',
+        tags: Array.isArray(product.tags) ? product.tags.join(', ') : product.tags || '',
         price: wizardPriceFromProduct(product),
         categoryId: resolveWizardCategoryId(product),
         coverImage: product.coverImage || null,
