@@ -379,27 +379,8 @@ export function Header({
                     activeOpacity={0.7}
                   >
                     <Ionicons name="color-palette-outline" size={20} color={colors.text.secondary} />
-                    <Text style={styles.menuRowLabel}>Editar perfil</Text>
+                    <Text style={styles.menuRowLabel}>Perfil</Text>
                   </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.menuRow}
-                    onPress={() => goProfileStack('LinksSettings')}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="link-outline" size={20} color={colors.text.secondary} />
-                    <Text style={styles.menuRowLabel}>Editar links</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity style={styles.menuRow} onPress={handleStatusPress} activeOpacity={0.7}>
-                    <Ionicons name="radio-button-on-outline" size={20} color={colors.text.secondary} />
-                    <Text style={styles.menuRowLabel}>
-                      Status: {statusLabel(statusVisibility)}
-                    </Text>
-                    <Ionicons name="chevron-down" size={16} color={colors.text.tertiary} style={styles.menuRowChevron} />
-                  </TouchableOpacity>
-
-                  <View style={styles.menuDivider} />
 
                   <TouchableOpacity
                     style={styles.menuRow}
@@ -413,6 +394,25 @@ export function Header({
                     <Text style={styles.menuRowLabel}>Minha loja</Text>
                     {headerPending.byShortcut.myShop ? <CustomIconAlert size="md" /> : null}
                   </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.menuRow}
+                    onPress={() => goProfileStack('LinksSettings')}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="link-outline" size={20} color={colors.text.secondary} />
+                    <Text style={styles.menuRowLabel}>Meus Links</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.menuRow} onPress={handleStatusPress} activeOpacity={0.7}>
+                    <Ionicons name="radio-button-on-outline" size={20} color={colors.text.secondary} />
+                    <Text style={styles.menuRowLabel}>
+                      Status: {statusLabel(statusVisibility)}
+                    </Text>
+                    <Ionicons name="chevron-down" size={16} color={colors.text.tertiary} style={styles.menuRowChevron} />
+                  </TouchableOpacity>
+
+                  <View style={styles.menuDivider} />
 
                   <TouchableOpacity
                     style={styles.menuRow}
