@@ -457,6 +457,7 @@ export function LoginScreen() {
                     placeholder="Digite sua senha"
                     secureTextEntry={Boolean(!showPassword)}
                     autoCapitalize="none"
+                    autoCorrect={false}
                     editable={Boolean(!loading)}
                     rightIcon={
                       <Text style={styles.eyeIcon}>

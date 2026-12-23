@@ -22,7 +22,7 @@ export const authApi = {
       });
 
       const response = await loginApi.post<LoginResult>(AUTH_API.login, {
-        username,
+        username: username.trim().toLowerCase(),
         password,
         accessSource: 'app',
       });
@@ -130,11 +130,17 @@ export const authApi = {
     const response = await api.post<ApiResponse<any>>(AUTH_API.forgotPassword, { email });
     return response.data;
   },
-  verifyResetToken: async (email: string, token: string): Promise<ApiResponse<{ valid: boolean }>> => {
-    const response = await api.post<ApiResponse<{ valid: boolean }>>('/api/auth/verify-reset-token', {
-      email,
-      token,
-    });
+  verifyResetToken: async (
+    email: string,
+    token: string
+  ): Promise<ApiResponse<{ valid: boolean }> & { valid?: boolean }> => {
+    const response = await api.post<ApiResponse<{ valid: boolean }> & { valid?: boolean }>(
+      AUTH_API.verifyResetToken,
+      {
+        email: email.trim(),
+        token: token.trim(),
+      }
+    );
     return response.data;
   },
   resetPassword: async (email: string, token: string, newPassword: string): Promise<ApiResponse<any>> => {

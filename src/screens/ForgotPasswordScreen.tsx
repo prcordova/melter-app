@@ -74,7 +74,7 @@ export function ForgotPasswordScreen() {
 
     try {
       const response = await authApi.verifyResetToken(email, token);
-      if (response.data?.valid) {
+      if (response?.valid || response?.data?.valid) {
         setSuccess('Token válido! Agora você pode criar uma nova senha.');
         setTokenValidated(true);
         setStep('password');
