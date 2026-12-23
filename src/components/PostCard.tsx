@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Image } from 'expo-image';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   Alert,
@@ -537,7 +537,7 @@ export function PostCard({
             <Image
               source={{ uri: originalPost.imageUrl }}
               style={[styles.postImage, { height: 200, marginBottom: 0 }]}
-              resizeMode="cover"
+              contentFit="cover"
             />
           </TouchableOpacity>
         )}
@@ -684,7 +684,7 @@ export function PostCard({
           <Image
             source={{ uri: getAvatarUrl(post.imageUrl) }}
             style={styles.postImage}
-            resizeMode="cover"
+            contentFit="cover"
           />
         </PostDoubleTapLike>
       )}

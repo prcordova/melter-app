@@ -22,6 +22,7 @@ import { ChatSettingsModal } from '../components/messages/ChatSettingsModal';
 import { messageApi, userApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppTheme, useThemedStyles } from '../contexts/ThemeContext';
+import { peekScreenCache, writeScreenCache } from '../lib/screen-cache';
 import type { AppPalette } from '../theme/palettes';
 import { showToast } from '../components/CustomToast';
 import { CustomModal, useCustomModal } from '../components/CustomModal';
@@ -201,6 +202,9 @@ export function MessagesScreen() {
           const data = Array.isArray(page.data) ? page.data : [];
           const sorted = sortConversations(data);
           setList((prev) => (reset ? sorted : [...prev, ...sorted]));
+          if (reset && !archived && user?.id) {
+            writeScreenCache(`inbox:${user.id}`, sorted, { persist: false });
+          }
           setHasMore(Boolean(page.hasMore));
           setCursor(page.nextCursor ?? null);
         }
@@ -211,16 +215,24 @@ export function MessagesScreen() {
         if (!reset) setLoadingMore(false);
       }
     },
-    [archivedCursor, inboxCursor]
+    [archivedCursor, inboxCursor, user?.id]
   );
 
   const hasLoadedInboxRef = useRef(false);
   const refreshInbox = useCallback(async () => {
+    if (!hasLoadedInboxRef.current && user?.id) {
+      const cached = peekScreenCache<Conversation[]>(`inbox:${user.id}`);
+      if (cached?.length) {
+        setInboxConversations(cached);
+        hasLoadedInboxRef.current = true;
+        setLoading(false);
+      }
+    }
     if (!hasLoadedInboxRef.current) setLoading(true);
     await Promise.all([loadConversationsList(false, true), fetchRequestsInbox()]);
     hasLoadedInboxRef.current = true;
     setLoading(false);
-  }, [loadConversationsList, fetchRequestsInbox]);
+  }, [loadConversationsList, fetchRequestsInbox, user?.id]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -1082,6 +1094,10 @@ export function MessagesScreen() {
           onRefresh={handleRefresh}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.35}
+          removeClippedSubviews
+          initialNumToRender={12}
+          maxToRenderPerBatch={10}
+          windowSize={9}
         />
       )}
 

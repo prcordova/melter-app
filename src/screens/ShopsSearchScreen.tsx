@@ -19,6 +19,7 @@ import type { AppPalette } from '../theme/palettes';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { showToast } from '../components/CustomToast';
 import { useAuth } from '../contexts/AuthContext';
+import { readScreenCache, writeScreenCache } from '../lib/screen-cache';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TouchableOpacity } from 'react-native';
 import { SelectRow } from '../components/SelectRow';
@@ -150,9 +151,21 @@ export function ShopsSearchScreen() {
   );
 
   const fetchProducts = useCallback(async (pageNum = 1) => {
+    const cacheKey =
+      user?.id && !searchQuery.trim() ? `shops:${user.id}:${productFiltersKey}` : null;
     try {
       if (pageNum === 1) {
-        if (!hasLoadedOnce) setLoading(true);
+        const cached = cacheKey
+          ? await readScreenCache<{ products: Product[]; meta?: unknown }>(cacheKey)
+          : null;
+        if (cached?.products?.length) {
+          setProducts(cached.products);
+          if (cached.meta) setShopListMeta(normalizeShopProductsListMeta(cached.meta as any));
+          setHasLoadedOnce(true);
+          setLoading(false);
+        } else if (!hasLoadedOnce) {
+          setLoading(true);
+        }
         setBeyondProducts([]);
         setHasMore(true);
       } else {
@@ -205,6 +218,9 @@ export function ShopsSearchScreen() {
 
         if (pageNum === 1) {
           setProducts(newProducts);
+          if (cacheKey) {
+            writeScreenCache(cacheKey, { products: newProducts, meta: response.meta });
+          }
         } else {
           setProducts((prev) => {
             const existingIds = new Set(prev.map((p) => p._id));
@@ -237,7 +253,7 @@ export function ShopsSearchScreen() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [selectedCategory, sortMode, searchQuery, showAdultContent, genderFilter]);
+  }, [selectedCategory, sortMode, searchQuery, showAdultContent, genderFilter, user?.id, productFiltersKey]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -475,6 +491,10 @@ export function ShopsSearchScreen() {
             ListEmptyComponent={renderEmpty}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            removeClippedSubviews
+            initialNumToRender={6}
+            maxToRenderPerBatch={6}
+            windowSize={7}
           />
         )}
       </View>

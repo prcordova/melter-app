@@ -22,6 +22,7 @@ import { AdCard } from '../components/AdCard';
 import { PlatformFeedInfoSlot } from '../components/PlatformFeedInfoSlot';
 import { postsApi, storiesApi, adsApi, platformFeedInfoApi } from '../services/api';
 import { getAdminSessionToken } from '../lib/admin-session';
+import { peekScreenCache, readScreenCache, writeScreenCache } from '../lib/screen-cache';
 import { Post, StoriesGroup, Ad, ReactionType } from '../types/feed';
 import type { PlatformFeedInfoItem } from '../types/platform-feed-info';
 import {
@@ -98,9 +99,22 @@ export function FeedScreen() {
     }
   }, [route.params?.postId]);
 
+  const feedCacheKey = user?.id ? `feed:${user.id}` : null;
+
   const loadInitialData = async () => {
     try {
-      if (!hasLoadedOnce) setLoading(true);
+      if (!hasLoadedOnce && feedCacheKey) {
+        const cached = await readScreenCache<{ posts: Post[]; stories: StoriesGroup[] }>(
+          feedCacheKey
+        );
+        if (cached?.posts?.length) {
+          setPosts(cached.posts);
+          setStoriesGroups(cached.stories ?? []);
+          setHasLoadedOnce(true);
+          setLoading(false);
+        }
+      }
+      if (!hasLoadedOnce && !(feedCacheKey && peekScreenCache(feedCacheKey))) setLoading(true);
       await Promise.all([
         fetchPosts(1),
         fetchStories(),
@@ -147,6 +161,10 @@ export function FeedScreen() {
 
         if (pageNum === 1) {
           setPosts(validPosts);
+          if (feedCacheKey) {
+            const prev = peekScreenCache<{ posts: Post[]; stories: StoriesGroup[] }>(feedCacheKey);
+            writeScreenCache(feedCacheKey, { posts: validPosts, stories: prev?.stories ?? [] });
+          }
         } else {
           // Evitar duplicatas
           setPosts((prev) => {
@@ -198,6 +216,10 @@ export function FeedScreen() {
           : [];
 
         setStoriesGroups(sortedStories);
+        if (feedCacheKey) {
+          const prev = peekScreenCache<{ posts: Post[]; stories: StoriesGroup[] }>(feedCacheKey);
+          writeScreenCache(feedCacheKey, { posts: prev?.posts ?? [], stories: sortedStories });
+        }
       }
     } catch (error) {
       console.error('Erro ao buscar stories:', error);

@@ -18,6 +18,7 @@ import { useAppTheme, useThemedStyles } from '../contexts/ThemeContext';
 import type { AppPalette } from '../theme/palettes';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../contexts/AuthContext';
+import { readScreenCache, writeScreenCache } from '../lib/screen-cache';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { UsersSearchScreen } from './UsersSearchScreen';
 
@@ -45,9 +46,24 @@ export function CommunityScreen() {
   const [sentRequests, setSentRequests] = useState<any[]>([]);
 
   const loadData = async (showLoading = true) => {
+    const cacheKey =
+      currentUser?.id && !searchQuery.trim() ? `community:${currentUser.id}` : null;
     try {
-      if (showLoading) setLoading(true);
-      
+      let hasCached = false;
+      if (cacheKey) {
+        const cached = await readScreenCache<{ friends: any[]; received: any[]; sent: any[] }>(
+          cacheKey
+        );
+        if (cached) {
+          setFriends(cached.friends);
+          setReceivedRequests(cached.received);
+          setSentRequests(cached.sent);
+          setLoading(false);
+          hasCached = true;
+        }
+      }
+      if (showLoading && !hasCached) setLoading(true);
+
       const [friendsRes, receivedRes, sentRes] = await Promise.all([
         userApi.getMyFriends({ search: searchQuery }),
         userApi.getFriendRequestsReceived(),
@@ -57,6 +73,13 @@ export function CommunityScreen() {
       if (friendsRes.success) setFriends(friendsRes.data);
       if (receivedRes.success) setReceivedRequests(receivedRes.data);
       if (sentRes.success) setSentRequests(sentRes.data);
+      if (cacheKey && friendsRes.success && receivedRes.success && sentRes.success) {
+        writeScreenCache(cacheKey, {
+          friends: friendsRes.data,
+          received: receivedRes.data,
+          sent: sentRes.data,
+        });
+      }
     } catch (error) {
       console.error('[CommunityScreen] Erro ao carregar dados:', error);
     } finally {

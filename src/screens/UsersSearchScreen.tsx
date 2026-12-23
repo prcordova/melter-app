@@ -18,6 +18,7 @@ import { useAppTheme, useThemedStyles } from '../contexts/ThemeContext';
 import type { AppPalette } from '../theme/palettes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
+import { readScreenCache, writeScreenCache } from '../lib/screen-cache';
 import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SOCIAL_GRAPH_CHANGED, type SocialGraphPayload } from '../lib/social-events';
@@ -149,18 +150,8 @@ export function UsersSearchScreen({
 
   useEffect(() => {
     if (!isMounted) return;
-    // Resetar página ao mudar filtro
-    setPage(1);
-    setHasMore(true);
-    fetchUsers(1);
-  }, [selectedFilter, isMounted]);
-
-  useEffect(() => {
-    if (!isMounted) return;
-    // Debounce na busca
     const timer = setTimeout(() => {
       if (isMounted) {
-        // Resetar página ao buscar
         setPage(1);
         setHasMore(true);
         fetchUsers(1);
@@ -168,11 +159,15 @@ export function UsersSearchScreen({
     }, searchQuery ? 500 : 0);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, isMounted]);
+  }, [selectedFilter, searchQuery, isMounted]);
 
+  const focusedOnceRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      usersCache.clear();
+      if (!focusedOnceRef.current) {
+        focusedOnceRef.current = true;
+        return;
+      }
       setPage(1);
       setHasMore(true);
       fetchUsers(1);
@@ -185,7 +180,14 @@ export function UsersSearchScreen({
 
     try {
       const cacheKey = getCacheKey(selectedFilter, searchQuery, pageNum);
-      const cachedUsers = usersCache.get(cacheKey);
+      const diskKey =
+        pageNum === 1 && !searchQuery.trim() && currentUser?.id
+          ? `users:${currentUser.id}:${selectedFilter}`
+          : null;
+      let cachedUsers = usersCache.get(cacheKey);
+      if (!cachedUsers && diskKey) {
+        cachedUsers = (await readScreenCache<User[]>(diskKey)) ?? undefined;
+      }
 
       if (cachedUsers && pageNum === 1) {
         setUsers(cachedUsers);
@@ -223,6 +225,7 @@ export function UsersSearchScreen({
         if (pageNum === 1) {
           setUsers(processedUsers);
           usersCache.set(cacheKey, processedUsers);
+          if (diskKey) writeScreenCache(diskKey, processedUsers);
         } else {
           // Evitar duplicatas
           setUsers((prev) => {
@@ -386,6 +389,10 @@ export function UsersSearchScreen({
             ListEmptyComponent={renderEmpty}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            removeClippedSubviews
+            initialNumToRender={10}
+            maxToRenderPerBatch={10}
+            windowSize={7}
           />
         )}
       </View>

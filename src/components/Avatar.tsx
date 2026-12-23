@@ -1,8 +1,8 @@
 import React from 'react';
+import { Image } from 'expo-image';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   StyleProp,
@@ -78,6 +78,8 @@ export function Avatar({
         <Image
           source={{ uri: avatarUrl }}
           style={contentStyle}
+          cachePolicy="memory-disk"
+          recyclingKey={avatarUrl}
           onError={() => setFailedUrl(avatarUrl ?? null)}
         />
       ) : (

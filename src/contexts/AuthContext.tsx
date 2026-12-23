@@ -5,6 +5,7 @@ import { authApi, userApi } from '../services/api';
 import { getBiometricLoginEnabled } from '../services/biometricLogin';
 import { ensureBiometricLockTimeoutLoaded } from '../lib/biometric-lock';
 import { clearAuthToken, getAuthToken, setAuthToken } from '../lib/auth-token';
+import { clearScreenCache } from '../lib/screen-cache';
 import { addRecentUsername } from '../lib/recent-logins';
 import { User } from '../types';
 
@@ -57,7 +58,11 @@ function mapApiToUser(data: any): User {
 }
 
 async function clearStoredSession() {
-  await Promise.all([clearAuthToken(), AsyncStorage.removeItem(USER_CACHE_KEY)]);
+  await Promise.all([
+    clearAuthToken(),
+    AsyncStorage.removeItem(USER_CACHE_KEY),
+    clearScreenCache(),
+  ]);
 }
 
 async function persistUserCache(u: User) {

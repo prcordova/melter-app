@@ -1,8 +1,8 @@
 import React from 'react';
+import { Image } from 'expo-image';
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
@@ -173,7 +173,12 @@ export function ShopCard({
     >
       {/* Imagem do Produto */}
       <View style={styles.imageContainer}>
-        <Image source={imageSource} style={styles.image} />
+        <Image
+          source={imageSource as number | { uri: string }}
+          style={styles.image}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+        />
 
         {/* Avatar do Proprietário - canto esquerdo superior */}
         {product.userId && product.userId.avatar && (

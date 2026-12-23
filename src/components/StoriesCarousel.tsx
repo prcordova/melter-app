@@ -1,10 +1,10 @@
 import React from 'react';
+import { Image } from 'expo-image';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  Image,
   StyleSheet,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -97,7 +97,7 @@ export function StoriesCarousel({
             <Image
               source={{ uri: previewUrl }}
               style={styles.storyPreview}
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : videoPreviewUrl ? (
             <AppVideo
@@ -171,7 +171,7 @@ export function StoriesCarousel({
               <Image
                 source={{ uri: getAvatarUrl(user?.avatar) }}
                 style={styles.storyPreview}
-                resizeMode="cover"
+                contentFit="cover"
               />
             ) : (
               <View style={[styles.storyPreview, styles.storyPreviewPlaceholder]}>

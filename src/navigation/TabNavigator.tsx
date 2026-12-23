@@ -77,6 +77,7 @@ export function TabNavigator() {
       <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        freezeOnBlur: true,
         tabBarActiveTintColor: colors.icon.active,
         tabBarInactiveTintColor: colors.text.tertiary,
         tabBarStyle: {
