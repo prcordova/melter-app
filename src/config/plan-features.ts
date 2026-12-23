@@ -83,8 +83,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     canUploadProductImages: true,
     canUploadPresentationVideo: false,
     canEnableShop: true,
-    maxFileSizePerFile: 50,
-    maxTotalFileSize: 100,
+    maxFileSizePerFile: 100,
+    maxTotalFileSize: 200,
     
     // Perfil - Aparência (FREE: imagem de fundo e temas prontos; modos avançados de fundo no PRO)
     canUploadBackgroundImage: true,
@@ -138,8 +138,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     canUploadProductImages: false,
     canUploadPresentationVideo: false,
     canEnableShop: true,
-    maxFileSizePerFile: 50,
-    maxTotalFileSize: 100,
+    maxFileSizePerFile: 200,
+    maxTotalFileSize: 400,
     canUploadBackgroundImage: true,
     canChangeBackgroundMode: false,
     canToggleBackgroundOverlay: false,
@@ -180,8 +180,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     canUploadProductImages: true,
     canUploadPresentationVideo: false,
     canEnableShop: true,
-    maxFileSizePerFile: 500,
-    maxTotalFileSize: 800,
+    maxFileSizePerFile: 350,
+    maxTotalFileSize: 700,
     
     // Perfil - Aparência
     canUploadBackgroundImage: true,
@@ -236,8 +236,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     canUploadProductImages: true,
     canUploadPresentationVideo: false,
     canEnableShop: true,
-    maxFileSizePerFile: 1000, // 1 GB por arquivo
-    maxTotalFileSize: 3000, // 3 GB total por produto
+    maxFileSizePerFile: 600, // MB por arquivo
+    maxTotalFileSize: 1200, // 1,2 GB total por produto
     
     // Perfil - Aparência
     canUploadBackgroundImage: true,
@@ -292,8 +292,8 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     canUploadProductImages: true,
     canUploadPresentationVideo: true,
     canEnableShop: true,
-    maxFileSizePerFile: 2000, // 2 GB por arquivo
-    maxTotalFileSize: 5000, // 5 GB total por produto
+    maxFileSizePerFile: 1000, // 1 GB por arquivo
+    maxTotalFileSize: 2000, // 2 GB total por produto
     
     // Perfil - Aparência
     canUploadBackgroundImage: true,
