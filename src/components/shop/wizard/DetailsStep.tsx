@@ -28,6 +28,7 @@ import { FIXED_CATEGORIES } from '../../../constants/categories';
 import { PresentationVideoSellerPanel } from '../PresentationVideoSellerPanel';
 import { SelectRow } from '../../SelectRow';
 import { scrollFieldIntoView } from './scroll-field-into-view';
+import { ProductTagsInput } from './ProductTagsInput';
 
 interface DetailsStepProps {
   formData: any;
@@ -40,6 +41,7 @@ interface DetailsStepProps {
   productId?: string | null;
   /** Pacote novo: cria o rascunho antes de enviar o vídeo de apresentação. */
   onEnsureDraft?: () => Promise<string>;
+  onUploadingChange?: (uploading: boolean) => void;
   scrollRef?: { current: any };
   scrollYRef?: { current: number };
   focusField?: string | null;
@@ -55,6 +57,7 @@ export function DetailsStep({
   productCoverAvatarFallbackEnabled = true,
   productId = null,
   onEnsureDraft,
+  onUploadingChange,
   scrollRef,
   scrollYRef,
   focusField = null,
@@ -72,6 +75,14 @@ export function DetailsStep({
   const [loadingPlans, setLoadingPlans] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+
+  useEffect(() => {
+    onUploadingChange?.(uploadingImage);
+  }, [uploadingImage, onUploadingChange]);
+
+  useEffect(() => {
+    return () => onUploadingChange?.(false);
+  }, [onUploadingChange]);
   const [priceText, setPriceText] = useState(() =>
     typeof formData?.price === 'number' && formData.price >= 10 ? String(formData.price) : ''
   );
@@ -230,6 +241,9 @@ export function DetailsStep({
 
           if (response.data.success) {
             const imageUrl = response.data.data?.url || response.data.url;
+            if (onEnsureDraft) {
+              await onEnsureDraft();
+            }
             setFormData((prev: any) => ({
               ...prev,
               coverImage: imageUrl,
@@ -591,25 +605,10 @@ export function DetailsStep({
 
         {advancedOpen ? (
           <View style={styles.advancedBody}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Tags</Text>
-              <TextInput
-                style={styles.input}
-                value={safeFormData.tags || ''}
-                onChangeText={(text) => {
-                  try {
-                    setFormData((prev: any) => ({ ...prev, tags: text }));
-                  } catch (error) {
-                    console.error('[DetailsStep] Erro ao atualizar tags:', error);
-                  }
-                }}
-                placeholder="Separadas por vírgula"
-                placeholderTextColor={colors.text.tertiary}
-              />
-              <Text style={styles.helperText}>
-                Não obrigatórias. Ajudam o desempenho da campanha.
-              </Text>
-            </View>
+            <ProductTagsInput
+              value={safeFormData.tags || ''}
+              onChange={(next) => setFormData((prev: any) => ({ ...prev, tags: next }))}
+            />
 
             <View style={styles.switchGroup}>
               <Text style={styles.switchLabel}>Permitir download dos arquivos</Text>

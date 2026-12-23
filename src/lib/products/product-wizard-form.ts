@@ -21,7 +21,15 @@ export type WizardFileItem = ProductDraftFileItem & {
   uri?: string;
   /** Asset do `expo-image-picker` ainda não enviado. */
   file?: { uri: string; mimeType?: string | null; fileName?: string | null; duration?: number | null };
+  uploadStatus?: 'uploading' | 'uploaded' | 'error';
+  uploadProgress?: number;
+  uploadError?: string | null;
 };
+
+/** Upload em andamento (pacote novo sobe o arquivo assim que é escolhido). */
+export function wizardHasUploadsInFlight(files: WizardFileItem[] | undefined): boolean {
+  return (files || []).some((f) => f.uploadStatus === 'uploading');
+}
 
 const PLACEHOLDER_DRAFT_TITLE = 'Rascunho sem título';
 

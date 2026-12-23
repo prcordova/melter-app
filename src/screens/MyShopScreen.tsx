@@ -1908,6 +1908,7 @@ export function MyShopScreen() {
         product={editingProduct ?? draftSession.resumedDraft}
         draftProductId={editingProduct ? null : draftSession.sessionDraftId}
         onEnsureDraft={editingProduct ? undefined : draftSession.ensureDraft}
+        onSaveDraft={editingProduct ? undefined : draftSession.saveDraft}
       />
 
       <CustomModal {...modalProps} onClose={hideModal} />

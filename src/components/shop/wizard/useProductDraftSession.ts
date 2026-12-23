@@ -156,16 +156,40 @@ export function useProductDraftSession({
     onAbort();
   }, [onAbort]);
 
+  const ensureInflightRef = useRef<Promise<string> | null>(null);
   const ensureDraftId = useCallback(async (): Promise<string> => {
     if (sessionDraftRef.current?.status === 'DRAFT') return sessionDraftRef.current._id;
-    const res = await productsApi.createDraft(forceNewRef.current);
-    if (!res.success || !res.data?._id) {
-      throw new Error(res.message || 'Não foi possível iniciar o rascunho do pacote');
+    // Vários arquivos escolhidos juntos: um só POST cria o rascunho.
+    if (ensureInflightRef.current) return ensureInflightRef.current;
+    const run = (async () => {
+      const res = await productsApi.createDraft(forceNewRef.current);
+      if (!res.success || !res.data?._id) {
+        throw new Error(res.message || 'Não foi possível iniciar o rascunho do pacote');
+      }
+      forceNewRef.current = false;
+      sessionDraftRef.current = { _id: String(res.data._id), status: 'DRAFT' };
+      setSessionDraftId(sessionDraftRef.current._id);
+      return sessionDraftRef.current._id;
+    })();
+    ensureInflightRef.current = run;
+    try {
+      return await run;
+    } finally {
+      ensureInflightRef.current = null;
     }
-    forceNewRef.current = false;
-    sessionDraftRef.current = { _id: String(res.data._id), status: 'DRAFT' };
-    setSessionDraftId(sessionDraftRef.current._id);
-    return sessionDraftRef.current._id;
+  }, []);
+
+  /** Autosave do rascunho da sessão (só arquivos já hospedados). Sem rascunho ainda → nada. */
+  const saveDraft = useCallback(async (wizardData: any, step: number) => {
+    const current = sessionDraftRef.current;
+    if (current?.status !== 'DRAFT') return;
+    const files: WizardFileItem[] = wizardData.files || [];
+    const hosted = files.filter((f) => f.existing && f.url).map(toHostedItem);
+    try {
+      await productsApi.saveDraft(current._id, buildDraftPayloadFromWizard(wizardData, hosted, step));
+    } catch (error) {
+      console.error('[useProductDraftSession] Erro ao salvar rascunho:', error);
+    }
   }, []);
 
   /** Upload dos arquivos pendentes → salva rascunho → envia para análise. */
@@ -236,6 +260,7 @@ export function useProductDraftSession({
     resumedDraft,
     sessionDraftId,
     ensureDraft: ensureDraftId,
+    saveDraft,
     continueDraft,
     discardDraft,
     createNew,

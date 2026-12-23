@@ -20,6 +20,7 @@ import { getProductCreationStorageLimits, validateFileSize, PlanType } from '../
 import { getImageUrl } from '../../../utils/image';
 import { Button } from '../../Button';
 import { productsApi } from '../../../services/products';
+import { uploadProductFileDirect } from '../../../utils/products/upload';
 import { scrollFieldIntoView } from './scroll-field-into-view';
 
 export type ProductStorageOptions = Parameters<typeof getProductCreationStorageLimits>[1];
@@ -29,6 +30,8 @@ interface ContentStepProps {
   setFormData: (data: any) => void;
   /** Produto/rascunho no servidor — remover arquivo hospedado apaga do storage. */
   productId?: string | null;
+  /** Pacote novo: sobe cada arquivo ao escolher (cria o rascunho no 1º). Edição: sobe ao salvar. */
+  onEnsureDraft?: () => Promise<string>;
   showMediaRequiredError?: boolean;
   storageOptions?: ProductStorageOptions;
   scrollRef?: { current: any };
@@ -42,6 +45,7 @@ export function ContentStep({
   formData,
   setFormData,
   productId = null,
+  onEnsureDraft,
   showMediaRequiredError = false,
   storageOptions,
   scrollRef,
@@ -68,8 +72,53 @@ export function ContentStep({
     [userPlan, storageOptions]
   );
   const [uploadingFiles, setUploadingFiles] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({});
   const [fileSizeErrors, setFileSizeErrors] = useState<string[]>([]);
+
+  const patchFile = (fileId: string, patch: Record<string, unknown>) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      files: (prev.files || []).map((f: any) => (f.id === fileId ? { ...f, ...patch } : f)),
+    }));
+  };
+
+  const uploadPickedFile = async (item: any, order: number) => {
+    if (!onEnsureDraft) return;
+    try {
+      const draftId = await onEnsureDraft();
+      const durationMs = item.file?.duration;
+      const registered = await uploadProductFileDirect({
+        productId: draftId,
+        file: {
+          uri: item.uri,
+          name: item.name,
+          mimeType: item.type,
+          size: item.size,
+          durationSeconds: durationMs ? Math.round(durationMs / 1000) : null,
+        },
+        order,
+        onProgress: (percent) => patchFile(item.id, { uploadProgress: percent }),
+      });
+      patchFile(item.id, {
+        existing: true,
+        url: registered.url,
+        name: registered.fileName,
+        size: registered.fileSize,
+        fileType: registered.fileType,
+        thumbnail: registered.thumbnail,
+        customFileName: registered.customFileName,
+        description: registered.description,
+        serverIndex: registered.order,
+        file: undefined,
+        uploadStatus: 'uploaded',
+        uploadProgress: 100,
+        uploadError: null,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Erro ao enviar arquivo';
+      patchFile(item.id, { uploadStatus: 'error', uploadError: message });
+      showToast.error('Erro no envio', `${item.name}: ${message}`);
+    }
+  };
 
   // Validar arquivos existentes sempre que o componente for renderizado
   useEffect(() => {
@@ -196,23 +245,29 @@ export function ContentStep({
           name: asset.fileName || `arquivo_${i}.${asset.uri.split('.').pop()}`,
           size: asset.fileSize || 0,
           type: asset.mimeType || 'application/octet-stream',
-          file: asset, // enviado ao S3 no publish (rascunho)
+          file: asset,
           url: null,
           uri: asset.uri,
+          ...(onEnsureDraft ? { uploadStatus: 'uploading' as const, uploadProgress: 0 } : {}),
         }));
 
         if (newFiles.length > 0) {
+          const startOrder = (formData.files || []).length;
           setFormData((prev: any) => ({
             ...prev,
             files: [...(prev.files || []), ...newFiles],
           }));
+          if (onEnsureDraft) {
+            newFiles.forEach((item, i) => {
+              void uploadPickedFile(item, startOrder + i);
+            });
+          }
         }
 
-        if (validFiles.length > 0) {
+        if (validFiles.length > 0 && !onEnsureDraft) {
           showToast.success('Sucesso', `${validFiles.length} arquivo(s) adicionado(s)`);
         }
         setUploadingFiles(false);
-        setUploadProgress({});
       }
     } catch (error) {
       console.error('[ContentStep] Erro ao selecionar arquivos:', error);
@@ -354,16 +409,21 @@ export function ContentStep({
                       {file.name}
                     </Text>
                     <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
+                    {file.uploadStatus === 'error' ? (
+                      <Text style={styles.fileUploadError} numberOfLines={2}>
+                        {file.uploadError || 'Falha no envio'} · tentaremos de novo ao enviar o pacote
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
-                {uploadProgress[file.id] !== undefined ? (
+                {file.uploadStatus === 'uploading' ? (
                   <View style={styles.progressContainer}>
                     <View style={styles.progressBarContainer}>
                       <View
-                        style={[styles.progressBar, { width: `${uploadProgress[file.id]}%` }]}
+                        style={[styles.progressBar, { width: `${file.uploadProgress ?? 0}%` }]}
                       />
                     </View>
-                    <Text style={styles.progressText}>{uploadProgress[file.id]}%</Text>
+                    <Text style={styles.progressText}>{file.uploadProgress ?? 0}%</Text>
                   </View>
                 ) : (
                   <TouchableOpacity
@@ -615,6 +675,11 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
   fileSize: {
     fontSize: 12,
     color: c.text.secondary,
+    marginTop: 2,
+  },
+  fileUploadError: {
+    fontSize: 11,
+    color: c.states.error,
     marginTop: 2,
   },
   progressContainer: {

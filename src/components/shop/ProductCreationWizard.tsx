@@ -26,6 +26,7 @@ import {
   mapProductDigitalToWizard,
   normalizeDraftTitleForWizard,
   resolveWizardCategoryId,
+  wizardHasUploadsInFlight,
   wizardPriceFromProduct,
   type PackContentDeliveryMode,
 } from '../../lib/products/product-wizard-form';
@@ -45,8 +46,10 @@ export interface ProductCreationWizardProps {
   storageOptions?: ProductStorageOptions;
   /** Rascunho criado nesta sessão (pacote novo). */
   draftProductId?: string | null;
-  /** Cria o rascunho no servidor quando ainda não existe (vídeo de apresentação). */
+  /** Cria o rascunho no servidor quando ainda não existe (1º upload, capa, vídeo). */
   onEnsureDraft?: () => Promise<string>;
+  /** Autosave do rascunho (pacote novo). */
+  onSaveDraft?: (formData: any, step: number) => Promise<void>;
 }
 
 const steps = ['Conteúdo', 'Detalhes', 'Revisão'];
@@ -69,6 +72,7 @@ export function ProductCreationWizard({
   storageOptions,
   draftProductId = null,
   onEnsureDraft,
+  onSaveDraft,
 }: ProductCreationWizardProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -237,6 +241,60 @@ export function ProductCreationWizard({
     }
   }, [product, visible]);
 
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
+  const activeStepRef = useRef(activeStep);
+  activeStepRef.current = activeStep;
+  const draftAutosave = !isEditing && Boolean(onSaveDraft);
+
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [closeAfterUploads, setCloseAfterUploads] = useState(false);
+  const uploadsInFlight = wizardHasUploadsInFlight(formData.files) || coverUploading;
+
+  // Salva o rascunho quando entra/sai arquivo hospedado ou muda a capa (= autosave do web).
+  const hostedKey = useMemo(
+    () =>
+      `${(formData.files || [])
+        .filter((f: { existing?: boolean; url?: string }) => f.existing && f.url)
+        .map((f: { url?: string }) => f.url)
+        .join('|')}#${formData.coverImage || ''}`,
+    [formData.files, formData.coverImage]
+  );
+  const lastSavedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible) {
+      lastSavedKeyRef.current = null;
+      return;
+    }
+    if (!draftAutosave) return;
+    if (lastSavedKeyRef.current === null) {
+      lastSavedKeyRef.current = hostedKey;
+      return;
+    }
+    if (lastSavedKeyRef.current === hostedKey) return;
+    lastSavedKeyRef.current = hostedKey;
+    void onSaveDraft?.(formDataRef.current, activeStepRef.current);
+  }, [visible, draftAutosave, hostedKey, onSaveDraft]);
+
+  const finishClose = async () => {
+    if (draftAutosave) {
+      await onSaveDraft?.(formDataRef.current, activeStepRef.current);
+    }
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!visible) {
+      setCloseAfterUploads(false);
+      setCoverUploading(false);
+      return;
+    }
+    if (!closeAfterUploads || uploadsInFlight) return;
+    setCloseAfterUploads(false);
+    void finishClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, closeAfterUploads, uploadsInFlight]);
+
   const [validationNonce, setValidationNonce] = useState(0);
   const scrollRef = useRef<any>(null);
   const scrollYRef = useRef(0);
@@ -263,6 +321,7 @@ export function ProductCreationWizard({
   };
 
   const handleNext = () => {
+    if (uploadsInFlight) return;
     try {
       Keyboard.dismiss();
       if (rejectStep(activeStep)) return;
@@ -293,6 +352,7 @@ export function ProductCreationWizard({
   };
 
   const handleSave = () => {
+    if (uploadsInFlight) return;
     Keyboard.dismiss();
     for (const step of [0, 1, 2]) {
       if (rejectStep(step)) return;
@@ -313,6 +373,7 @@ export function ProductCreationWizard({
             formData={formData}
             setFormData={setFormData}
             productId={serverProductId}
+            onEnsureDraft={isEditing ? undefined : onEnsureDraft}
             showMediaRequiredError={showMediaRequiredError}
             storageOptions={storageOptions}
             scrollRef={scrollRef}
@@ -329,6 +390,7 @@ export function ProductCreationWizard({
             setFormData={setFormData}
             productId={serverProductId}
             onEnsureDraft={isEditing ? undefined : onEnsureDraft}
+            onUploadingChange={setCoverUploading}
             lockPaymentAndPlan={isEditing}
             lockCategory={product?.status === 'APPROVED'}
             productCoverAvatarFallbackEnabled={productCoverAvatarFallbackEnabled}
@@ -360,9 +422,13 @@ export function ProductCreationWizard({
   const currentDeliveryMode: PackContentDeliveryMode = formData.contentDeliveryMode ?? 'FILES_ONLY';
 
   const handleClose = () => {
-    if (!saving) {
-      onClose();
+    if (saving || closeAfterUploads) return;
+    // Fechar no meio do upload: cleanup-empty apagaria o rascunho e o registro do arquivo daria 404.
+    if (draftAutosave && uploadsInFlight) {
+      setCloseAfterUploads(true);
+      return;
     }
+    void finishClose();
   };
 
   return (
@@ -414,7 +480,7 @@ export function ProductCreationWizard({
                   </View>
                 ) : null}
               </View>
-              <TouchableOpacity onPress={handleClose} disabled={saving}>
+              <TouchableOpacity onPress={handleClose} disabled={saving || closeAfterUploads}>
                 <Ionicons name="close" size={24} color={colors.text.primary} />
               </TouchableOpacity>
             </View>
@@ -526,6 +592,14 @@ export function ProductCreationWizard({
                 ) : null}
                 {getStepContent()}
               </ScrollView>
+              {closeAfterUploads ? (
+                <View style={styles.closingOverlay}>
+                  <ActivityIndicator size="large" color={colors.secondary.main} />
+                  <Text style={styles.closingOverlayText}>
+                    Terminando de enviar seus arquivos para salvar o rascunho...
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
             {showStorageUsage ? (
@@ -543,7 +617,7 @@ export function ProductCreationWizard({
               <TouchableOpacity
                 style={[styles.button, styles.backButton]}
                 onPress={activeStep === 0 ? handleClose : handleBack}
-                disabled={saving}
+                disabled={saving || closeAfterUploads}
               >
                 <Text style={styles.backButtonText}>
                   {activeStep === 0 ? 'Cancelar' : 'Voltar'}
@@ -551,12 +625,21 @@ export function ProductCreationWizard({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.button, styles.nextButton, saving && styles.nextButtonDisabled]}
+                style={[
+                  styles.button,
+                  styles.nextButton,
+                  (saving || uploadsInFlight) && styles.nextButtonDisabled,
+                ]}
                 onPress={activeStep === steps.length - 1 ? handleSave : handleNext}
-                disabled={saving}
+                disabled={saving || uploadsInFlight}
               >
                 {saving ? (
                   <ActivityIndicator size="small" color="#ffffff" />
+                ) : uploadsInFlight ? (
+                  <View style={styles.nextButtonLoadingRow}>
+                    <ActivityIndicator size="small" color="#ffffff" />
+                    <Text style={styles.nextButtonText}>Enviando arquivos...</Text>
+                  </View>
                 ) : (
                   <Text style={styles.nextButtonText}>
                     {activeStep === steps.length - 1
@@ -578,6 +661,30 @@ export function ProductCreationWizard({
 const createStyles = (c: AppPalette) => StyleSheet.create({
   container: {
     flex: 1,
+  },
+  closingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    paddingHorizontal: 24,
+    backgroundColor: c.background.paper,
+    opacity: 0.95,
+  },
+  closingOverlayText: {
+    fontSize: 14,
+    color: c.text.secondary,
+    textAlign: 'center',
+  },
+  nextButtonLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   overlay: {
     flex: 1,
