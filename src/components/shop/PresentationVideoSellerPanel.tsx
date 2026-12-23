@@ -184,7 +184,7 @@ export function PresentationVideoSellerPanel({
 
   const actions = (
     <View style={styles.actionsRow}>
-      <PlanLocker requiredPlan="PRO_PLUS" currentPlan={planType}>
+      <PlanLocker requiredPlan="STARTER" currentPlan={planType}>
         <TouchableOpacity
           style={[styles.btn, besideCover && styles.btnBeside]}
           onPress={() => void upload()}
@@ -226,7 +226,7 @@ export function PresentationVideoSellerPanel({
         <Text style={styles.reject}>Rejeitado: {value.rejectionReason}</Text>
       ) : null}
       {hasPending ? <Text style={styles.pending}>Em análise</Text> : null}
-      <Text style={styles.hint}>1 por pacote · máx. 5 min / 100 MB · plano PRO+</Text>
+      <Text style={styles.hint}>1 por pacote · máx. 5 min / 100 MB · plano STARTER+</Text>
       {preview ? (
         <View style={styles.previewWrap}>
           <AppVideo uri={preview} style={styles.video} nativeControls contentFit="contain" />

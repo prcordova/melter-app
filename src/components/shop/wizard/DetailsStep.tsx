@@ -71,6 +71,7 @@ export function DetailsStep({
   >([]);
   const [loadingPlans, setLoadingPlans] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [priceText, setPriceText] = useState(() =>
     typeof formData?.price === 'number' && formData.price >= 10 ? String(formData.price) : ''
   );
@@ -368,26 +369,6 @@ export function DetailsStep({
           </Text>
         </View>
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Tags</Text>
-          <TextInput
-            style={styles.input}
-            value={safeFormData.tags || ''}
-            onChangeText={(text) => {
-              try {
-                setFormData((prev: any) => ({ ...prev, tags: text }));
-              } catch (error) {
-                console.error('[DetailsStep] Erro ao atualizar tags:', error);
-              }
-            }}
-            placeholder="Separadas por vírgula"
-            placeholderTextColor={colors.text.tertiary}
-          />
-          <Text style={styles.helperText}>
-            Não obrigatórias. Ajudam o desempenho da campanha.
-          </Text>
-        </View>
-
         <View style={styles.coverBlock}>
           <Text style={styles.label}>Capa (opcional)</Text>
           <Text style={styles.coverHint}>Visível na vitrine. O conteúdo do pacote é privado.</Text>
@@ -406,29 +387,27 @@ export function DetailsStep({
                   <Image source={coverPreviewSource} style={styles.coverThumb} resizeMode="cover" />
                   <View style={styles.coverActions}>
                     <View style={styles.coverButtonsRow}>
-                      <PlanLocker requiredPlan="STARTER" currentPlan={user?.plan?.type}>
-                        <TouchableOpacity
-                          style={styles.imageUploadButton}
-                          onPress={handleImageUpload}
-                          disabled={uploadingImage}
-                          activeOpacity={0.7}
-                        >
-                          {uploadingImage ? (
-                            <ActivityIndicator size="small" color={colors.secondary.main} />
-                          ) : (
-                            <>
-                              <Ionicons
-                                name="cloud-upload-outline"
-                                size={16}
-                                color={colors.text.secondary}
-                              />
-                              <Text style={styles.imageUploadText}>
-                                {safeFormData.coverImage ? 'Trocar capa' : 'Enviar capa'}
-                              </Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                      </PlanLocker>
+                      <TouchableOpacity
+                        style={styles.imageUploadButton}
+                        onPress={handleImageUpload}
+                        disabled={uploadingImage}
+                        activeOpacity={0.7}
+                      >
+                        {uploadingImage ? (
+                          <ActivityIndicator size="small" color={colors.secondary.main} />
+                        ) : (
+                          <>
+                            <Ionicons
+                              name="cloud-upload-outline"
+                              size={16}
+                              color={colors.text.secondary}
+                            />
+                            <Text style={styles.imageUploadText}>
+                              {safeFormData.coverImage ? 'Trocar capa' : 'Enviar capa'}
+                            </Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
                       {safeFormData.coverImage ? (
                         <TouchableOpacity
                           onPress={() => {
@@ -445,7 +424,7 @@ export function DetailsStep({
                       {videoActions}
                     </View>
                     <Text style={styles.helperText}>
-                      Capa: JPG, PNG ou GIF · máx. 5 MB · Vídeo: PRO+ · 5 min / 100 MB
+                      Capa: JPG, PNG ou GIF · máx. 5 MB · Vídeo: STARTER+ · 5 min / 100 MB
                     </Text>
                   </View>
                 </View>
@@ -592,101 +571,141 @@ export function DetailsStep({
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Exibição</Text>
-
-        <View style={styles.switchGroup}>
-          <Text style={styles.switchLabel}>Permitir download dos arquivos</Text>
-          <Switch
-            value={safeFormData.allowDownload || false}
-            onValueChange={(value) => {
-              try {
-                setFormData((prev: any) => ({ ...prev, allowDownload: value }));
-              } catch (error) {
-                console.error('[DetailsStep] Erro ao atualizar allowDownload:', error);
-              }
-            }}
-            trackColor={{
-              false: colors.border.medium,
-              true: colors.secondary.main,
-            }}
-            thumbColor={safeFormData.allowDownload ? '#ffffff' : colors.text.tertiary}
+        <TouchableOpacity
+          style={styles.advancedToggle}
+          onPress={() => setAdvancedOpen((prev) => !prev)}
+          activeOpacity={0.7}
+        >
+          <View style={styles.advancedToggleText}>
+            <Text style={styles.sectionTitle}>Opções avançadas</Text>
+            <Text style={styles.helperText}>
+              Tags, exibição, download, comentários e selo de IA (opcional)
+            </Text>
+          </View>
+          <Ionicons
+            name={advancedOpen ? 'chevron-up' : 'chevron-down'}
+            size={20}
+            color={colors.text.secondary}
           />
-        </View>
+        </TouchableOpacity>
 
-        <View style={styles.switchGroup}>
-          <Text style={styles.switchLabel}>Mostrar visualizações</Text>
-          <Switch
-            value={safeFormData.showViews !== false}
-            onValueChange={(value) => {
-              try {
-                setFormData((prev: any) => ({ ...prev, showViews: value }));
-              } catch (error) {
-                console.error('[DetailsStep] Erro ao atualizar showViews:', error);
-              }
-            }}
-            trackColor={{
-              false: colors.border.medium,
-              true: colors.secondary.main,
-            }}
-            thumbColor={safeFormData.showViews !== false ? '#ffffff' : colors.text.tertiary}
-          />
-        </View>
+        {advancedOpen ? (
+          <View style={styles.advancedBody}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Tags</Text>
+              <TextInput
+                style={styles.input}
+                value={safeFormData.tags || ''}
+                onChangeText={(text) => {
+                  try {
+                    setFormData((prev: any) => ({ ...prev, tags: text }));
+                  } catch (error) {
+                    console.error('[DetailsStep] Erro ao atualizar tags:', error);
+                  }
+                }}
+                placeholder="Separadas por vírgula"
+                placeholderTextColor={colors.text.tertiary}
+              />
+              <Text style={styles.helperText}>
+                Não obrigatórias. Ajudam o desempenho da campanha.
+              </Text>
+            </View>
 
-        <View style={styles.switchGroup}>
-          <Text style={styles.switchLabel}>Mostrar curtidas</Text>
-          <Switch
-            value={safeFormData.showLikes !== false}
-            onValueChange={(value) => {
-              try {
-                setFormData((prev: any) => ({ ...prev, showLikes: value }));
-              } catch (error) {
-                console.error('[DetailsStep] Erro ao atualizar showLikes:', error);
-              }
-            }}
-            trackColor={{
-              false: colors.border.medium,
-              true: colors.secondary.main,
-            }}
-            thumbColor={safeFormData.showLikes !== false ? '#ffffff' : colors.text.tertiary}
-          />
-        </View>
+            <View style={styles.switchGroup}>
+              <Text style={styles.switchLabel}>Permitir download dos arquivos</Text>
+              <Switch
+                value={safeFormData.allowDownload || false}
+                onValueChange={(value) => {
+                  try {
+                    setFormData((prev: any) => ({ ...prev, allowDownload: value }));
+                  } catch (error) {
+                    console.error('[DetailsStep] Erro ao atualizar allowDownload:', error);
+                  }
+                }}
+                trackColor={{
+                  false: colors.border.medium,
+                  true: colors.secondary.main,
+                }}
+                thumbColor={safeFormData.allowDownload ? '#ffffff' : colors.text.tertiary}
+              />
+            </View>
 
-        <View style={styles.switchGroup}>
-          <Text style={styles.switchLabel}>Conteúdo gerado por IA</Text>
-          <Switch
-            value={Boolean(safeFormData.isAiContent)}
-            onValueChange={(value) => {
-              try {
-                setFormData((prev: any) => ({ ...prev, isAiContent: value }));
-              } catch (error) {
-                console.error('[DetailsStep] Erro ao atualizar isAiContent:', error);
-              }
-            }}
-            trackColor={{
-              false: colors.border.medium,
-              true: colors.secondary.main,
-            }}
-            thumbColor={safeFormData.isAiContent ? '#ffffff' : colors.text.tertiary}
-          />
-        </View>
-        <Text style={styles.helperText}>
-          Marque se o pacote utiliza mídia gerada por IA. A equipe pode validar e aplicar o selo na aprovação.
-        </Text>
+            <View style={styles.switchGroup}>
+              <Text style={styles.switchLabel}>Mostrar visualizações</Text>
+              <Switch
+                value={safeFormData.showViews !== false}
+                onValueChange={(value) => {
+                  try {
+                    setFormData((prev: any) => ({ ...prev, showViews: value }));
+                  } catch (error) {
+                    console.error('[DetailsStep] Erro ao atualizar showViews:', error);
+                  }
+                }}
+                trackColor={{
+                  false: colors.border.medium,
+                  true: colors.secondary.main,
+                }}
+                thumbColor={safeFormData.showViews !== false ? '#ffffff' : colors.text.tertiary}
+              />
+            </View>
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Comentários</Text>
-          <SelectRow
-            label="Comentários"
-            value={safeFormData.allowComments || 'ALL'}
-            options={[
-              { value: 'ALL', label: 'Todos' },
-              { value: 'MODERATED', label: 'Sob análise' },
-              { value: 'NONE', label: 'Nenhum' },
-            ]}
-            onChange={(value) => setFormData((prev: any) => ({ ...prev, allowComments: value }))}
-            size="full"
-          />
-        </View>
+            <View style={styles.switchGroup}>
+              <Text style={styles.switchLabel}>Mostrar curtidas</Text>
+              <Switch
+                value={safeFormData.showLikes !== false}
+                onValueChange={(value) => {
+                  try {
+                    setFormData((prev: any) => ({ ...prev, showLikes: value }));
+                  } catch (error) {
+                    console.error('[DetailsStep] Erro ao atualizar showLikes:', error);
+                  }
+                }}
+                trackColor={{
+                  false: colors.border.medium,
+                  true: colors.secondary.main,
+                }}
+                thumbColor={safeFormData.showLikes !== false ? '#ffffff' : colors.text.tertiary}
+              />
+            </View>
+
+            <View style={styles.switchGroup}>
+              <Text style={styles.switchLabel}>Conteúdo gerado por IA</Text>
+              <Switch
+                value={Boolean(safeFormData.isAiContent)}
+                onValueChange={(value) => {
+                  try {
+                    setFormData((prev: any) => ({ ...prev, isAiContent: value }));
+                  } catch (error) {
+                    console.error('[DetailsStep] Erro ao atualizar isAiContent:', error);
+                  }
+                }}
+                trackColor={{
+                  false: colors.border.medium,
+                  true: colors.secondary.main,
+                }}
+                thumbColor={safeFormData.isAiContent ? '#ffffff' : colors.text.tertiary}
+              />
+            </View>
+            <Text style={styles.helperText}>
+              Marque se o pacote utiliza mídia gerada por IA. A equipe pode validar e aplicar o selo na aprovação.
+            </Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Comentários</Text>
+              <SelectRow
+                label="Comentários"
+                value={safeFormData.allowComments || 'ALL'}
+                options={[
+                  { value: 'ALL', label: 'Todos' },
+                  { value: 'MODERATED', label: 'Sob análise' },
+                  { value: 'NONE', label: 'Nenhum' },
+                ]}
+                onChange={(value) => setFormData((prev: any) => ({ ...prev, allowComments: value }))}
+                size="full"
+              />
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -710,6 +729,24 @@ const createStyles = (c: AppPalette) => StyleSheet.create({
     fontWeight: '600',
     color: c.text.primary,
     marginBottom: 12,
+  },
+  advancedToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: c.border.light,
+    backgroundColor: c.background.paper,
+  },
+  advancedToggleText: {
+    flex: 1,
+  },
+  advancedBody: {
+    marginTop: 14,
   },
   coverBlock: {
     marginTop: 4,

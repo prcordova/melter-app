@@ -135,7 +135,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   LITE: {
     maxProducts: 1,
     canCreateCategories: false,
-    canUploadProductImages: false,
+    canUploadProductImages: true,
     canUploadPresentationVideo: false,
     canEnableShop: true,
     maxFileSizePerFile: 200,
@@ -178,7 +178,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     maxProducts: 3,
     canCreateCategories: false,
     canUploadProductImages: true,
-    canUploadPresentationVideo: false,
+    canUploadPresentationVideo: true,
     canEnableShop: true,
     maxFileSizePerFile: 350,
     maxTotalFileSize: 700,
@@ -234,7 +234,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     maxProducts: 10,
     canCreateCategories: false,  // Feature removida - categorias personalizadas não disponíveis
     canUploadProductImages: true,
-    canUploadPresentationVideo: false,
+    canUploadPresentationVideo: true,
     canEnableShop: true,
     maxFileSizePerFile: 600, // MB por arquivo
     maxTotalFileSize: 1200, // 1,2 GB total por produto
