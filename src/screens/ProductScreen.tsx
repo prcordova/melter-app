@@ -13,6 +13,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppVideo, type AppVideoHandle } from '../components/AppVideo';
 import { ProductVideoThumb } from '../components/shop/ProductVideoThumb';
+import { ProductPackageQualityThermometer } from '../components/shop/wizard/ProductPackageQualityThermometer';
+import type { PackageQualityFormInput } from '../lib/products/product-package-quality';
 import { CustomModal } from '../components/CustomModal';
 import { useEnterVideoFullscreenOnLandscape } from '../hooks/useEnterVideoFullscreenOnLandscape';
 import type { ProductFileProgress, ProductModule } from '../services/products';
@@ -408,7 +410,23 @@ export function ProductScreen() {
   const productUserId = typeof product.userId === 'object' ? product.userId._id : product.userId;
   const isOwner = user?.id === productUserId;
   const hasPurchased = product.purchaseStatus?.hasPurchased || false;
+  const canViewQualityThermometer = isOwner || user?.accountType === 'admin';
   const canViewContent = hasPurchased || isOwner || user?.accountType === 'admin';
+  const qualityFormData: PackageQualityFormInput | null = canViewQualityThermometer
+    ? {
+        title: product.title,
+        description: product.description,
+        coverImage: (product as any).images?.[0] ?? (product as any).coverImage ?? null,
+        tags: Array.isArray((product as any).tags) ? (product as any).tags.join(', ') : null,
+        price: typeof product.price === 'number' ? product.price : null,
+        paymentMode: (product as any).paymentMode ?? null,
+        files: (product.digital?.files ?? []).map((f: any) => ({
+          size: Number(f.fileSize) || 0,
+          fileType: f.fileType ?? null,
+          type: f.mimeType ?? null,
+        })),
+      }
+    : null;
 
   // Verificar status de aprovação
   const productStatus = product.status || 'APPROVED';
@@ -591,6 +609,11 @@ export function ProductScreen() {
               )}
             </View>
           </View>
+          {canViewQualityThermometer && qualityFormData ? (
+            <View style={{ marginTop: 12 }}>
+              <ProductPackageQualityThermometer formData={qualityFormData} />
+            </View>
+          ) : null}
         </View>
 
         {/* Aviso se não tem acesso */}
