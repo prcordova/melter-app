@@ -318,7 +318,7 @@ export function SellerVerificationFormModal({
   );
 
   const showCopyOnlyCheckbox =
-    !isCorrectionOnlyMode || hasDocumentFieldsToCorrect || mustResubmitField('videoProof');
+    !mustResubmitField('videoProof') && (!isCorrectionOnlyMode || hasDocumentFieldsToCorrect);
 
   const [documentFrontFile, setDocumentFrontFile] = useState<PickedImage | null>(null);
   const [documentFrontPreview, setDocumentFrontPreview] = useState<string | null>(null);
@@ -1163,8 +1163,7 @@ export function SellerVerificationFormModal({
                     disabled={submitting}
                   />
                   <Text style={styles.switchLabel}>
-                    Tenho apenas cópia do meu RG (não a original). Se marcar, envie a cópia legível e o
-                    vídeo prova; as instruções para o vídeo aparecem ao marcar esta opção.
+                    Tenho apenas cópia do documento (envie as fotos da cópia e o vídeo prova abaixo).
                   </Text>
                 </View>
               </View>
@@ -1172,13 +1171,11 @@ export function SellerVerificationFormModal({
               {showVideoProofSection ? (
                 <View style={[styles.selfieSpan, { width: '100%' }]}>
                   <Text style={styles.videoInstruction}>
-                    Grave um vídeo curto em que você apareça segurando e mostrando um papel com a data de hoje e seu
-                    nome de usuário (
+                    Grave um vídeo curto segurando um papel com a data de hoje e seu usuário (
                     <Text style={styles.videoInstructionStrong}>
                       {viewerUsername ? `@${viewerUsername}` : '@seu_usuario'}
                     </Text>
-                    ) bem visíveis. Isso comprova o vínculo entre a pessoa no vídeo e esta conta — não é
-                    necessário falar nome ou CPF. Envie o arquivo abaixo.
+                    ) bem visíveis.
                   </Text>
                   <SellerVerificationUploadWithExample
                     example={SELLER_VERIFICATION_VIDEO_PROOF_EXAMPLE}
@@ -1257,48 +1254,32 @@ export function SellerVerificationFormModal({
 
             {showConfirmationsCard ? (
             <>
-            <Text style={styles.sectionTitle}>Confirmações</Text>
-            <View>
+            <View style={{ marginTop: 12 }}>
               <View style={styles.switchRow}>
                 <Switch
-                  value={ageConfirmed}
-                  onValueChange={setAgeConfirmed}
-                  disabled={submitting}
-                />
-                <Text style={styles.switchLabel}>Confirmo que sou maior de 18 anos</Text>
-              </View>
-              <View style={styles.switchRow}>
-                <Switch
-                  value={contentOwnershipConfirmed}
-                  onValueChange={setContentOwnershipConfirmed}
+                  value={
+                    ageConfirmed &&
+                    contentOwnershipConfirmed &&
+                    (!isAdultContent || adultContentAware)
+                  }
+                  onValueChange={(checked) => {
+                    setAgeConfirmed(checked);
+                    setContentOwnershipConfirmed(checked);
+                    setAdultContentAware(checked);
+                  }}
                   disabled={submitting}
                 />
                 <Text style={styles.switchLabel}>
-                  Li e aceito os{' '}
+                  Confirmo ter 18 anos ou mais, concordo com os{' '}
                   <Text
                     style={styles.termsLink}
                     onPress={() => void Linking.openURL(`${API_CONFIG.APP_URL.replace(/\/$/, '')}/terms`)}
                   >
                     Termos de Uso
-                  </Text>
-                  . Entendo que meus dados e documentos serão usados para análise, confirmação de
-                  maioridade e validação de identidade; declaro ser a pessoa da foto e responsável pelos
-                  conteúdos vendidos aqui, de minha autoria (ou com direitos que me autorizam a vender).
+                  </Text>{' '}
+                  e assumo responsabilidade pelos dados, documentos e conteúdos publicados.
                 </Text>
               </View>
-              {isAdultContent ? (
-                <View style={styles.switchRow}>
-                  <Switch
-                    value={adultContentAware}
-                    onValueChange={setAdultContentAware}
-                    disabled={submitting}
-                  />
-                  <Text style={styles.switchLabel}>
-                    Estou ciente de que venderei conteúdo para maiores de 18 anos e assumo total
-                    responsabilidade pelo que publicar, inclusive autorizações de quem aparecer nas mídias.
-                  </Text>
-                </View>
-              ) : null}
             </View>
             </>
             ) : null}
