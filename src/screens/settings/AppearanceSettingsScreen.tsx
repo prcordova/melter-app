@@ -578,8 +578,8 @@ export function AppearanceSettingsScreen() {
           <View style={styles.modeRow} accessibilityRole="radiogroup">
             {(
               [
-                { value: 'simple', label: 'Simples', hint: 'Temas prontos, foto e fundo' },
-                { value: 'advanced', label: 'Avançado', hint: 'Todas as cores e ajustes' },
+                { value: 'simple', label: 'Simples' },
+                { value: 'advanced', label: 'Avançado' },
               ] as const
             ).map((option) => {
               const selected = editMode === option.value;
@@ -594,7 +594,6 @@ export function AppearanceSettingsScreen() {
                   <Text style={[styles.modeOptionTitle, selected && styles.modeOptionTitleActive]}>
                     {option.label}
                   </Text>
-                  <Text style={styles.modeOptionHint}>{option.hint}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -602,31 +601,109 @@ export function AppearanceSettingsScreen() {
         ) : null}
 
         {!isAdvanced ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>🎨 Temas</Text>
-            <Text style={styles.helperCaption}>
-              Um toque aplica fundo, cards, textos e botões. Disponível em todos os planos.
-            </Text>
-            <CustomSelect
-              variant="filledColor"
-              placeholder="Escolher tema"
-              value={settings.themePresetId ?? ''}
-              options={PROFILE_THEME_PRESETS.map((preset) => ({
-                value: preset.id,
-                label: preset.name,
-                fillColor: preset.colors.backgroundColor,
-                textColor: preset.colors.textColor,
-                accentColor: preset.colors.buttonBackgroundColor,
-              }))}
-              onChange={(presetId) => {
-                const preset = PROFILE_THEME_PRESETS.find((p) => p.id === presetId);
-                if (!preset) return;
-                handleSettingsChange({ ...preset.colors, themePresetId: preset.id });
-              }}
-            />
-          </View>
-        ) : null}
+          <>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>🎨 Background</Text>
+              <View style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>Imagem de Fundo</Text>
+                {(backgroundPreview || settings.backgroundImage) ? (
+                  <View style={styles.imagePreviewContainer}>
+                    <Image
+                      source={{
+                        uri:
+                          backgroundPreview ||
+                          (settings.backgroundImage ? getImageUrl(settings.backgroundImage) || '' : ''),
+                      }}
+                      style={styles.backgroundPreview}
+                      resizeMode="cover"
+                    />
+                    <TouchableOpacity style={styles.removeButton} onPress={handleRemoveBackground}>
+                      <Ionicons name="close-circle" size={24} color={colors.states.error} />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <TouchableOpacity style={styles.uploadButton} onPress={handleBackgroundPicker}>
+                    <Ionicons name="image-outline" size={20} color={colors.primary.main} />
+                    <Text style={styles.uploadButtonText}>Adicionar Imagem</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
 
+            <View style={styles.section}>
+              <View style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>Biografia</Text>
+                <TextInput
+                  style={styles.bioInput}
+                  value={bio}
+                  onChangeText={handleBioChange}
+                  placeholder="Escreva uma biografia..."
+                  placeholderTextColor={colors.text.tertiary}
+                  multiline
+                  numberOfLines={3}
+                  maxLength={500}
+                />
+                <Text style={styles.charCount}>{bio.length}/500</Text>
+                <ProfileContentSafetyHint
+                  restrictedForGuests={Boolean(contentSafety?.restrictedForGuests)}
+                  reasons={contentSafety?.reasons}
+                />
+              </View>
+
+              <View style={styles.fieldContainer}>
+                <Text style={styles.fieldLabel}>Mensagem Personalizada</Text>
+                <TextInput
+                  style={styles.bioInput}
+                  value={userStatus.customMessage}
+                  onChangeText={(text) => handleStatusChange({ customMessage: text.slice(0, 100) })}
+                  placeholder="Ex: Trabalhando..."
+                  placeholderTextColor={colors.text.tertiary}
+                  maxLength={100}
+                />
+                <Text style={styles.charCount}>{userStatus.customMessage.length}/100</Text>
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>🎨 Temas</Text>
+              <Text style={styles.helperCaption}>
+                Um toque aplica fundo, cards, textos e botões. Disponível em todos os planos.
+              </Text>
+              <CustomSelect
+                variant="filledColor"
+                placeholder="Escolher tema"
+                value={settings.themePresetId ?? ''}
+                options={PROFILE_THEME_PRESETS.map((preset) => ({
+                  value: preset.id,
+                  label: preset.name,
+                  fillColor: preset.colors.backgroundColor,
+                  textColor: preset.colors.textColor,
+                  accentColor: preset.colors.buttonBackgroundColor,
+                }))}
+                onChange={(presetId) => {
+                  const preset = PROFILE_THEME_PRESETS.find((p) => p.id === presetId);
+                  if (!preset) return;
+                  handleSettingsChange({ ...preset.colors, themePresetId: preset.id });
+                }}
+              />
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>👤 Foto de perfil</Text>
+              <View style={styles.avatarContainer}>
+                <EditableAvatar
+                  src={avatarPreview || user?.avatar || null}
+                  username={user?.username}
+                  planType={user?.plan?.type}
+                  editable
+                  onAvatarChange={handleAvatarChange}
+                  size={96}
+                />
+              </View>
+            </View>
+          </>
+        ) : (
+        <>
         {/* Seção: Avatar e Bio */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>👤 Avatar e Bio</Text>
@@ -751,119 +828,6 @@ export function AppearanceSettingsScreen() {
           </>
           ) : null}
         </View>
-
-        {isAdvanced ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>👁 Visibilidade do perfil</Text>
-          <Text style={styles.helperCaption}>
-            Defina o que os visitantes veem no seu perfil público: estatísticas dos links, posts recentes e listas de
-            seguidores.
-          </Text>
-          <View style={styles.fieldContainer}>
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Mostrar Visualizações</Text>
-              <Switch
-                value={settings.showViews}
-                onValueChange={(value) => handleSettingsChange({ showViews: value })}
-                trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                thumbColor="#ffffff"
-              />
-            </View>
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Mostrar Likes</Text>
-              <Switch
-                value={settings.showLikes}
-                onValueChange={(value) => handleSettingsChange({ showLikes: value })}
-                trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                thumbColor="#ffffff"
-              />
-            </View>
-            <View style={[styles.switchRow, { alignItems: 'flex-start' }]}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
-                <Text style={styles.switchLabel}>Mostrar Posts Recentes</Text>
-                <Text style={{ fontSize: 12, color: colors.text.secondary, marginTop: 4, lineHeight: 16 }}>
-                  Mostrar seus últimos posts no perfil público
-                </Text>
-              </View>
-              <Switch
-                value={settings.showPosts}
-                onValueChange={(value) =>
-                  handleSettingsChange({ showPosts: value, postsLimit: value ? 3 : 1 })
-                }
-                trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                thumbColor="#ffffff"
-              />
-            </View>
-          </View>
-          <PlanLocker requiredPlan="PRO" currentPlan={user?.plan?.type}>
-            <View style={[styles.fieldContainer, { marginBottom: 0 }]}>
-              <View style={[styles.switchRow, { alignItems: 'flex-start' }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={styles.switchLabel}>Permitir que outros abram as listas no meu perfil</Text>
-                  <Text style={{ fontSize: 12, color: colors.text.secondary, marginTop: 4, lineHeight: 16 }}>
-                    PRO e PRO+. Se desativar, os números continuam, mas as listas de seguidores/seguindo não abrem para
-                    visitantes (só você e admins).
-                  </Text>
-                </View>
-                <Switch
-                  value={settings.showFollowersFollowing}
-                  onValueChange={(value) => handleSettingsChange({ showFollowersFollowing: value })}
-                  trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                  thumbColor="#ffffff"
-                />
-              </View>
-              <View style={[styles.switchRow, { alignItems: 'flex-start', marginTop: 16 }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={styles.switchLabel}>Ocultar-me nas listas dos perfis de outras pessoas</Text>
-                  <Text style={{ fontSize: 12, color: colors.text.secondary, marginTop: 4, lineHeight: 16 }}>
-                    PRO e PRO+. Quando ativo, você não aparece nas listas quando alguém visita o perfil de outra conta.
-                    O dono desse perfil continua a ver você na lista dele.
-                  </Text>
-                </View>
-                <Switch
-                  value={settings.hideFromOthersFollowLists}
-                  onValueChange={(value) => handleSettingsChange({ hideFromOthersFollowLists: value })}
-                  trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                  thumbColor="#ffffff"
-                />
-              </View>
-            </View>
-          </PlanLocker>
-          <PlanLocker requiredPlan="PRO_PLUS" currentPlan={user?.plan?.type}>
-            <View style={[styles.fieldContainer, { marginBottom: 0 }]}>
-              <View style={[styles.switchRow, { alignItems: 'flex-start' }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={styles.switchLabel}>Ocultar meu nome nas reações em posts de outros</Text>
-                  <Text style={{ fontSize: 12, color: colors.text.secondary, marginTop: 4, lineHeight: 16 }}>
-                    PRO+. Ao expandir quem reagiu, outros não veem seu @ (o dono do post e você continuam vendo).
-                  </Text>
-                </View>
-                <Switch
-                  value={settings.hideIdentityInPostReactions}
-                  onValueChange={(value) => handleSettingsChange({ hideIdentityInPostReactions: value })}
-                  trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                  thumbColor="#ffffff"
-                />
-              </View>
-              <View style={[styles.switchRow, { alignItems: 'flex-start', marginTop: 16 }]}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={styles.switchLabel}>Ocultar lista de quem viu meus stories</Text>
-                  <Text style={{ fontSize: 12, color: colors.text.secondary, marginTop: 4, lineHeight: 16 }}>
-                    PRO+. Ninguém vê a lista de visualizações dos seus stories, nem você. Ao ver stories de outras
-                    pessoas, sua visualização não aparece na lista deles.
-                  </Text>
-                </View>
-                <Switch
-                  value={settings.hideStoryViewersList}
-                  onValueChange={(value) => handleSettingsChange({ hideStoryViewersList: value })}
-                  trackColor={{ false: colors.border.medium, true: colors.primary.main }}
-                  thumbColor="#ffffff"
-                />
-              </View>
-            </View>
-          </PlanLocker>
-        </View>
-        ) : null}
 
         {/* Seção: Background */}
         <View style={styles.section}>
@@ -1152,6 +1116,8 @@ export function AppearanceSettingsScreen() {
         </View>
         </>
         ) : null}
+        </>
+        )}
 
       </ScrollView>
 

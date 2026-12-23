@@ -34,6 +34,11 @@ import {
 import { LocationPreferencesSection } from '../../components/settings/LocationPreferencesSection';
 import { NotificationSoundsPreferencesSection } from '../../components/settings/NotificationSoundsPreferencesSection';
 import { BiometricLockPreferencesSection } from '../../components/settings/BiometricLockPreferencesSection';
+import {
+  DEFAULT_PROFILE_VISIBILITY_PREFS,
+  ProfileVisibilityPreferencesSection,
+  type ProfileVisibilityPrefs,
+} from '../../components/settings/ProfileVisibilityPreferencesSection';
 import { ChangeUsernameModal } from '../../components/settings/ChangeUsernameModal';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -97,6 +102,9 @@ export function PreferencesScreen() {
   const [interestedIn, setInterestedIn] = useState<UserInterestedIn[]>([]);
   const [platformPurposes, setPlatformPurposes] = useState<UserPlatformPurpose[]>([]);
   const [savingDemographics, setSavingDemographics] = useState(false);
+  const [profileVisibility, setProfileVisibility] = useState<ProfileVisibilityPrefs>(
+    DEFAULT_PROFILE_VISIBILITY_PREFS
+  );
 
   useEffect(() => {
     fetchPreferences();
@@ -139,6 +147,15 @@ export function PreferencesScreen() {
             emailNotifyPostReactions?: boolean;
           };
           termsAndPrivacy?: { emailMarketingConsent?: boolean };
+          profile?: {
+            showViews?: boolean;
+            showLikes?: boolean;
+            showPosts?: boolean;
+            showFollowersFollowing?: boolean;
+            hideFromOthersFollowLists?: boolean;
+            hideIdentityInPostReactions?: boolean;
+            hideStoryViewersList?: boolean;
+          };
         };
         if (d.preferences) {
           setEmailNotifyFollowers(d.preferences.emailNotifyNewFollowers !== false);
@@ -148,6 +165,17 @@ export function PreferencesScreen() {
           setEmailNotifyPostReactions(d.preferences.emailNotifyPostReactions !== false);
         }
         setEmailMarketingEnabled(d.termsAndPrivacy?.emailMarketingConsent !== false);
+        if (d.profile) {
+          setProfileVisibility({
+            showViews: d.profile.showViews !== false,
+            showLikes: d.profile.showLikes !== false,
+            showPosts: d.profile.showPosts !== false,
+            showFollowersFollowing: d.profile.showFollowersFollowing !== false,
+            hideFromOthersFollowLists: d.profile.hideFromOthersFollowLists === true,
+            hideIdentityInPostReactions: d.profile.hideIdentityInPostReactions === true,
+            hideStoryViewersList: d.profile.hideStoryViewersList === true,
+          });
+        }
       }
 
       if (demographicsRes.success && demographicsRes.data) {
@@ -359,6 +387,13 @@ export function PreferencesScreen() {
             );
           })}
         </View>
+
+        <ProfileVisibilityPreferencesSection
+          planType={user?.plan?.type}
+          value={profileVisibility}
+          disabled={!prefsLoaded}
+          onChange={setProfileVisibility}
+        />
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>👤 Conta</Text>
